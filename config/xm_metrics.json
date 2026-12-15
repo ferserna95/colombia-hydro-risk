@@ -1,0 +1,24 @@
+{
+  "description": "Métricas diarias de la API pública de XM que alimentan el lakehouse. Todas aceptan máximo 31 días por consulta.",
+  "metrics": [
+    {"metric_id": "PorcVoluUtilDiar", "entity": "Sistema", "unit": "fraction", "description": "Volumen útil diario del SIN como fracción de la capacidad útil"},
+    {"metric_id": "PorcVoluUtilDiar", "entity": "Embalse", "unit": "fraction", "description": "Volumen útil diario por embalse como fracción de su capacidad útil"},
+    {"metric_id": "VoluUtilDiarEner", "entity": "Sistema", "unit": "kWh", "description": "Volumen útil diario del SIN en energía"},
+    {"metric_id": "VoluUtilDiarEner", "entity": "Embalse", "unit": "kWh", "description": "Volumen útil diario por embalse en energía"},
+    {"metric_id": "CapaUtilDiarEner", "entity": "Sistema", "unit": "kWh", "description": "Capacidad útil del SIN en energía"},
+    {"metric_id": "CapaUtilDiarEner", "entity": "Embalse", "unit": "kWh", "description": "Capacidad útil por embalse en energía"},
+    {"metric_id": "AporEner", "entity": "Sistema", "unit": "kWh", "description": "Aportes hídricos del SIN en energía"},
+    {"metric_id": "AporEner", "entity": "Rio", "unit": "kWh", "description": "Aportes hídricos por río en energía"},
+    {"metric_id": "AporEnerMediHist", "entity": "Sistema", "unit": "kWh", "description": "Media histórica de aportes del SIN en energía"},
+    {"metric_id": "AporEnerMediHist", "entity": "Rio", "unit": "kWh", "description": "Media histórica de aportes por río en energía"},
+    {"metric_id": "AporCaudal", "entity": "Rio", "unit": "m3/s", "description": "Aportes de caudal por río"},
+    {"metric_id": "AporCaudalMediHist", "entity": "Rio", "unit": "m3/s", "description": "Media histórica de caudal por río"},
+    {"metric_id": "VertEner", "entity": "Embalse", "unit": "kWh", "description": "Vertimientos por embalse en energía"},
+    {"metric_id": "VolTurbMasa", "entity": "Embalse", "unit": "Mm3", "description": "Volumen turbinado por embalse"},
+    {"metric_id": "DemaSIN", "entity": "Sistema", "unit": "kWh", "description": "Demanda de energía del SIN"}
+  ],
+  "lists": [
+    {"metric_id": "ListadoEmbalses", "entity": "Sistema", "description": "Catálogo de embalses con su región hidrológica"},
+    {"metric_id": "ListadoRios", "entity": "Sistema", "description": "Catálogo de ríos con su región hidrológica"}
+  ]
+}
