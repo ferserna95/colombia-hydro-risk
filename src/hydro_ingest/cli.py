@@ -22,7 +22,7 @@ import logging
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from hydro_ingest import ideam, noaa, sinks, xm
+from hydro_ingest import ideam, noaa, simem, sinks, xm
 
 BOGOTA = timezone(timedelta(hours=-5))
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
@@ -59,6 +59,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_ideam.add_argument("--zones", help="Comma-separated zonahidrografica values (default: all of Colombia)")
 
+    p_simem = sub.add_parser("simem", help="Extract SIMEM datasets (reservoir minimums, prices)")
+    window_args(p_simem)
+    sink_arg(p_simem)
+    p_simem.add_argument("--datasets", default=",".join(simem.BY_NAME), help="Comma-separated dataset names")
+
     p_noaa = sub.add_parser("noaa", help="Snapshot NOAA's Oceanic Niño Index")
     sink_arg(p_noaa)
 
@@ -76,6 +81,14 @@ def main(argv: list[str] | None = None) -> int:
         zones = [z.strip() for z in args.zones.split(",")] if args.zones else None
         stats = ideam.extract(args.datasets.split(","), sink, start, end, zones=zones, skip_existing=args.skip_existing)
         logging.info("IDEAM %s..%s: %s files, %s skipped, %s rows", start, end, stats.files, stats.skipped, stats.rows)
+        return 0
+
+    if args.source == "simem":
+        chosen = [simem.BY_NAME[n] for n in args.datasets.split(",")]
+        stats = simem.extract(chosen, sink, start, end, skip_existing=args.skip_existing)
+        logging.info(
+            "SIMEM %s..%s: %s files, %s skipped, %s records", start, end, stats.files, stats.skipped, stats.records
+        )
         return 0
 
     metrics, lists = xm.load_config(args.config)
