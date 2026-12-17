@@ -1,0 +1,149 @@
+# Data contracts for raw files (see docs/adr/0006-data-contracts.md).
+#
+# Each contract covers one or more raw directories with the same record shape.
+#   format          how records are read: xm_daily | xm_list | simem | ideam_csv | noaa_oni
+#   paths           directories under the raw root; freshness is checked for each one separately
+#   date_field      record field holding the observation date (first 10 characters are used)
+#   required        fields every record must have
+#   ranges          numeric bounds per field; a value that is not a number counts as a violation
+#   freshness_days  newest observation must be at most this many days before the as-of date
+#   max_violation_ratio  share of records allowed to break a range (default 0)
+
+[[contract]]
+name = "xm.system_level"
+format = "xm_daily"
+paths = ["xm/PorcVoluUtilDiar/Sistema"]
+date_field = "Date"
+required = ["Date", "Id", "Value"]
+ranges = { Value = { min = 0.0, max = 1.05 } }
+freshness_days = 5
+# January 2000 reports the system level up to 149% (31 of ~9,800 days): a known defect of the
+# first XM load (ADR 0004). Anything beyond that share is a new problem.
+max_violation_ratio = 0.005
+
+[[contract]]
+name = "xm.reservoir_level"
+format = "xm_daily"
+paths = ["xm/PorcVoluUtilDiar/Embalse"]
+date_field = "Date"
+required = ["Date", "Id", "Value"]
+# A single reservoir can store above its maximum operating level (Playas, Prado and Troneras reach
+# 127-149%) and draw below its technical minimum, so the bounds are physical, not 0-100%.
+ranges = { Value = { min = -0.5, max = 1.6 } }
+freshness_days = 5
+
+[[contract]]
+name = "xm.reservoir_energy"
+format = "xm_daily"
+paths = ["xm/VoluUtilDiarEner/Embalse"]
+date_field = "Date"
+required = ["Date", "Id", "Value"]
+# Usable volume goes negative when a reservoir is drawn below its technical minimum
+# (Alto Anchicaya 2003-2015, Troneras 2009; SIMEM reports the same days). Floor in kWh.
+ranges = { Value = { min = -5.0e6 } }
+freshness_days = 5
+
+[[contract]]
+name = "xm.energy"
+format = "xm_daily"
+paths = [
+  "xm/VoluUtilDiarEner/Sistema",
+  "xm/CapaUtilDiarEner/Sistema", "xm/CapaUtilDiarEner/Embalse",
+  "xm/AporEner/Sistema", "xm/AporEner/Rio",
+  "xm/AporEnerMediHist/Sistema", "xm/AporEnerMediHist/Rio",
+  "xm/VertEner/Embalse",
+  "xm/DemaSIN/Sistema",
+]
+date_field = "Date"
+required = ["Date", "Id", "Value"]
+ranges = { Value = { min = 0.0 } }
+freshness_days = 5
+
+[[contract]]
+name = "xm.flow_and_volume"
+format = "xm_daily"
+paths = ["xm/AporCaudal/Rio", "xm/AporCaudalMediHist/Rio", "xm/VolTurbMasa/Embalse"]
+date_field = "Date"
+required = ["Date", "Id", "Value"]
+ranges = { Value = { min = 0.0 } }
+freshness_days = 5
+
+[[contract]]
+name = "xm.lists"
+format = "xm_list"
+paths = ["xm/ListadoEmbalses", "xm/ListadoRios"]
+date_field = "Date"
+required = ["Date", "Code", "Name"]
+freshness_days = 40
+
+[[contract]]
+name = "simem.reservoirs"
+format = "simem"
+paths = ["simem/reservas_hidraulicas"]
+date_field = "Fecha"
+required = ["Fecha", "CodigoEmbalse", "VolumenUtilDiarioEnergia", "CapacidadUtilEnergia", "MinimoOperativoSuperior"]
+# Usable volume can be negative below the technical minimum (see xm.reservoir_energy).
+ranges = { VolumenUtilDiarioEnergia = { min = -5.0e6 }, CapacidadUtilEnergia = { min = 0.0 } }
+freshness_days = 5
+
+[[contract]]
+name = "simem.inflows"
+format = "simem"
+paths = ["simem/aportes_energia"]
+date_field = "Fecha"
+required = ["Fecha", "CodigoSerieHidrologica", "AportesHidricosEnergia"]
+ranges = { AportesHidricosEnergia = { min = 0.0 } }
+freshness_days = 5
+
+[[contract]]
+name = "simem.spot_price"
+format = "simem"
+paths = ["simem/precio_bolsa_horario"]
+date_field = "FechaHora"
+required = ["FechaHora", "CodigoVariable", "Version", "Valor"]
+ranges = { Valor = { min = 0.0, max = 10000.0 } }
+freshness_days = 5
+
+[[contract]]
+name = "simem.scarcity_price"
+format = "simem"
+paths = ["simem/precio_escasez"]
+date_field = "Fecha"
+required = ["Fecha", "CodigoVariable", "Valor"]
+ranges = { Valor = { min = 0.0, max = 10000.0 } }
+freshness_days = 45
+
+[[contract]]
+name = "simem.reservoir_list"
+format = "simem"
+paths = ["simem/embalses"]
+date_field = "Fecha"
+required = ["Fecha", "CodigoEmbalse", "NombreEmbalse"]
+freshness_days = 5
+
+[[contract]]
+name = "ideam.rain"
+format = "ideam_csv"
+paths = ["ideam/precipitacion"]
+date_field = "fechaobservacion"
+required = ["codigoestacion", "fechaobservacion", "valorobservado"]
+ranges = { valorobservado = { min = 0.0, max = 500.0 } }
+freshness_days = 5
+
+[[contract]]
+name = "ideam.river_level"
+format = "ideam_csv"
+paths = ["ideam/nivel_rio"]
+date_field = "fechaobservacion"
+required = ["codigoestacion", "fechaobservacion", "valorobservado"]
+freshness_days = 5
+
+[[contract]]
+name = "noaa.oni"
+format = "noaa_oni"
+paths = ["noaa/oni"]
+date_field = "date"
+required = ["date", "season", "year", "oni"]
+ranges = { oni = { min = -4.0, max = 4.0 } }
+# ONI is a 3-month running mean published about a month after the season ends.
+freshness_days = 100
