@@ -1,7 +1,7 @@
 variable "region" {
-  description = "AWS region. us-east-1 has every service used here and the lowest prices."
+  description = "AWS region. us-east-2 is where the Databricks Free Edition workspace runs (same-region S3 access)."
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 }
 
 variable "project" {

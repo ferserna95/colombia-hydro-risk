@@ -17,3 +17,9 @@ with Auto Loader.
 - The extractor also writes to local disk, so the full history can be downloaded and checked without Databricks.
 - A Databricks token lives in GitHub secrets; it is never written to the repository (a pre-commit hook rejects it).
 - Two systems to monitor instead of one: the GitHub Actions run and the Databricks pipeline.
+
+## Update 2026-12-17: egress test
+A one-time serverless run in the Free Edition workspace reached all four sources (XM, SIMEM, datos.gov.co,
+NOAA) and PyPI. The decision stands, for the other reasons: ingestion stays independent of the daily compute
+quota, and AWS keeps an archive outside the workspace (ADR 0008). A Databricks job running the same
+extractors is now a tested fallback if Lambda is not deployed.
