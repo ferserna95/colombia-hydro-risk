@@ -28,7 +28,17 @@
         "SELECT r.obs_date, initcap(r.risk_level) AS risk_level, r.risk_drivers, r.level_fraction,\n",
         "       y.level_fraction AS level_year_ago, r.level_percentile_for_day, r.inflow_ratio_30d, r.oni,\n",
         "       format_string('%+.2f', r.oni) AS oni_display,\n",
-        "       p.spot_30d_cop_kwh, p.scarcity_price_cop_kwh\n",
+        "       p.spot_30d_cop_kwh, p.scarcity_price_cop_kwh,\n",
+        "       upper(r.risk_level) AS risk_label,\n",
+        "       CASE WHEN coalesce(r.risk_drivers, '') = '' THEN 'No risk drivers active'\n",
+        "            ELSE concat(upper(substr(r.risk_drivers, 1, 1)),\n",
+        "                        replace(replace(substr(r.risk_drivers, 2), ', ', '  \u00b7  '), 'El Nino', 'El Ni\u00f1o'))\n",
+        "       END AS drivers_text,\n",
+        "       concat('As of ', date_format(r.obs_date, 'MMMM d, yyyy'),\n",
+        "              CASE WHEN r.level_percentile_for_day IS NOT NULL\n",
+        "                   THEN concat('  \u00b7  storage lower than ', cast(round((1 - r.level_percentile_for_day) * 100) AS INT),\n",
+        "                               '% of earlier years on this date')\n",
+        "                   ELSE '' END) AS context_text\n",
         "FROM fct_hydro_risk_daily AS r\n",
         "JOIN latest AS l ON r.obs_date = l.as_of\n",
         "LEFT JOIN fct_system_daily AS y ON y.obs_date = add_months(l.as_of, -12)\n",
@@ -145,7 +155,7 @@
           },
           "position": {
             "x": 0,
-            "y": 2,
+            "y": 5,
             "width": 3,
             "height": 4
           }
@@ -194,7 +204,7 @@
           },
           "position": {
             "x": 3,
-            "y": 2,
+            "y": 5,
             "width": 3,
             "height": 4
           }
@@ -236,7 +246,7 @@
           },
           "position": {
             "x": 6,
-            "y": 2,
+            "y": 5,
             "width": 3,
             "height": 4
           }
@@ -300,14 +310,14 @@
           },
           "position": {
             "x": 9,
-            "y": 2,
+            "y": 5,
             "width": 3,
             "height": 4
           }
         },
         {
           "widget": {
-            "name": "risk-now",
+            "name": "risk-status",
             "queries": [
               {
                 "name": "main_query",
@@ -315,40 +325,20 @@
                   "datasetName": "ds_now",
                   "fields": [
                     {
-                      "name": "obs_date",
-                      "expression": "`obs_date`"
-                    },
-                    {
                       "name": "risk_level",
                       "expression": "`risk_level`"
                     },
                     {
-                      "name": "risk_drivers",
-                      "expression": "`risk_drivers`"
+                      "name": "risk_label",
+                      "expression": "`risk_label`"
                     },
                     {
-                      "name": "level_fraction",
-                      "expression": "`level_fraction`"
+                      "name": "drivers_text",
+                      "expression": "`drivers_text`"
                     },
                     {
-                      "name": "level_year_ago",
-                      "expression": "`level_year_ago`"
-                    },
-                    {
-                      "name": "level_percentile_for_day",
-                      "expression": "`level_percentile_for_day`"
-                    },
-                    {
-                      "name": "inflow_ratio_30d",
-                      "expression": "`inflow_ratio_30d`"
-                    },
-                    {
-                      "name": "oni",
-                      "expression": "`oni`"
-                    },
-                    {
-                      "name": "scarcity_price_cop_kwh",
-                      "expression": "`scarcity_price_cop_kwh`"
+                      "name": "context_text",
+                      "expression": "`context_text`"
                     }
                   ],
                   "disaggregated": true
@@ -356,103 +346,41 @@
               }
             ],
             "spec": {
-              "version": 2,
-              "widgetType": "table",
-              "frame": {
-                "showTitle": true,
-                "title": "Risk level today",
-                "showDescription": true,
-                "description": "Historical percentile: 27% means storage on this date is lower than in 73% of earlier years. Rules are this project's, not an official XM or CREG indicator."
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
               },
               "encodings": {
-                "columns": [
+                "fields": [
                   {
-                    "fieldName": "obs_date",
-                    "displayName": "Date"
+                    "fieldName": "risk_level"
                   },
                   {
-                    "fieldName": "risk_level",
-                    "displayName": "Risk level"
+                    "fieldName": "risk_label"
                   },
                   {
-                    "fieldName": "risk_drivers",
-                    "displayName": "Why"
+                    "fieldName": "drivers_text"
                   },
                   {
-                    "fieldName": "level_fraction",
-                    "displayName": "Storage",
-                    "format": {
-                      "type": "number-percent",
-                      "decimalPlaces": {
-                        "type": "exact",
-                        "places": 1
-                      }
-                    }
-                  },
-                  {
-                    "fieldName": "level_year_ago",
-                    "displayName": "Storage a year ago",
-                    "format": {
-                      "type": "number-percent",
-                      "decimalPlaces": {
-                        "type": "exact",
-                        "places": 1
-                      }
-                    }
-                  },
-                  {
-                    "fieldName": "level_percentile_for_day",
-                    "displayName": "Historical percentile for this date",
-                    "format": {
-                      "type": "number-percent",
-                      "decimalPlaces": {
-                        "type": "exact",
-                        "places": 1
-                      }
-                    }
-                  },
-                  {
-                    "fieldName": "inflow_ratio_30d",
-                    "displayName": "Inflows vs normal (30 d)",
-                    "format": {
-                      "type": "number-percent",
-                      "decimalPlaces": {
-                        "type": "exact",
-                        "places": 1
-                      }
-                    }
-                  },
-                  {
-                    "fieldName": "oni",
-                    "displayName": "ONI (\u00b0C)",
-                    "format": {
-                      "type": "number",
-                      "decimalPlaces": {
-                        "type": "exact",
-                        "places": 1
-                      }
-                    }
-                  },
-                  {
-                    "fieldName": "scarcity_price_cop_kwh",
-                    "displayName": "Scarcity price (COP/kWh)",
-                    "format": {
-                      "type": "number",
-                      "decimalPlaces": {
-                        "type": "exact",
-                        "places": 0
-                      }
-                    }
+                    "fieldName": "context_text"
                   }
                 ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}}, \"layer\": [{\"mark\": {\"type\": \"rect\", \"cornerRadius\": 12}, \"encoding\": {\"x\": {\"value\": 0}, \"x2\": {\"value\": 210}, \"y\": {\"value\": 8}, \"y2\": {\"value\": 112}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#7CC4A8\", \"#F2C14E\", \"#E8853D\", \"#C0392B\", \"#BBBBBB\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 13, \"fontWeight\": 600, \"align\": \"center\", \"baseline\": \"middle\", \"opacity\": 0.85}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 36}, \"text\": {\"value\": \"RISK TODAY\"}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#1B2733\", \"#1B2733\", \"#FFFFFF\", \"#FFFFFF\", \"#1B2733\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"align\": \"center\", \"baseline\": \"middle\"}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 74}, \"text\": {\"field\": \"risk_label\"}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#1B2733\", \"#1B2733\", \"#FFFFFF\", \"#FFFFFF\", \"#1B2733\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 20, \"fontWeight\": 600, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#1B2733\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 36}, \"text\": {\"field\": \"drivers_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 14, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#4A5560\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 68}, \"text\": {\"field\": \"context_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 12, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#7A848D\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 96}, \"text\": {\"value\": \"Transparent rules on storage, inflows, ENSO and prices; not an official XM or CREG indicator.\"}}}]}"
+              },
+              "frame": {
+                "showTitle": false
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 6,
+            "y": 2,
             "width": 12,
-            "height": 4
+            "height": 3
           }
         },
         {
@@ -560,7 +488,7 @@
           },
           "position": {
             "x": 0,
-            "y": 10,
+            "y": 9,
             "width": 12,
             "height": 6
           }
@@ -657,7 +585,7 @@
           },
           "position": {
             "x": 0,
-            "y": 16,
+            "y": 15,
             "width": 6,
             "height": 6
           }
@@ -744,7 +672,7 @@
           },
           "position": {
             "x": 6,
-            "y": 16,
+            "y": 15,
             "width": 6,
             "height": 6
           }
@@ -810,7 +738,7 @@
           },
           "position": {
             "x": 0,
-            "y": 22,
+            "y": 21,
             "width": 6,
             "height": 6
           }
@@ -896,7 +824,7 @@
           },
           "position": {
             "x": 6,
-            "y": 22,
+            "y": 21,
             "width": 6,
             "height": 6
           }
@@ -1342,6 +1270,7 @@
     }
   ],
   "uiSettings": {
+    "applyModeEnabled": false,
     "theme": {
       "canvasBackgroundColor": {
         "light": "#FAFAF8",
