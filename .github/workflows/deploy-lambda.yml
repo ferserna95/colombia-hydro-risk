@@ -1,0 +1,39 @@
+name: Deploy extractor
+
+# Updates the Lambda code after CI passes on main. Infrastructure itself is changed only by a manual,
+# owner-approved `terraform apply`. Does nothing until the repository variable AWS_DEPLOY_ROLE_ARN is set.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - name: Package
+        run: |
+          mkdir -p build/pkg/hydro_ingest build/pkg/config
+          cp src/hydro_ingest/*.py build/pkg/hydro_ingest/
+          cp config/xm_metrics.json build/pkg/config/
+          cd build/pkg && zip -qr ../extractor.zip .
+      - name: Update function code
+        run: |
+          aws lambda update-function-code \
+            --function-name colombia-hydro-risk-extractor \
+            --zip-file fileb://build/extractor.zip \
+            --publish > /dev/null
+          aws lambda wait function-updated --function-name colombia-hydro-risk-extractor

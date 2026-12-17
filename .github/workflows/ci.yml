@@ -38,3 +38,15 @@ jobs:
       - run: pytest -q
       - name: Data contracts are valid
         run: python -m hydro_quality.contracts --check-config
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/aws
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate

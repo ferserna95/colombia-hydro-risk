@@ -7,3 +7,11 @@ __pycache__/
 data/
 .env
 .databricks/
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+infra/aws/build/
+crash.log

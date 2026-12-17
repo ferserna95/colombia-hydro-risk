@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+budget_email = "you@example.com"
+
+# Once the Databricks workspace exists:
+# databricks_host   = "https://<workspace>.cloud.databricks.com"
+# databricks_volume = "/Volumes/hydro/raw/landing"

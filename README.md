@@ -3,6 +3,8 @@
 [![CI](https://github.com/ferserna95/colombia-hydro-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/ferserna95/colombia-hydro-risk/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
 ![Databricks Free Edition](https://img.shields.io/badge/Databricks-Free%20Edition-orange)
+![AWS](https://img.shields.io/badge/AWS-Lambda%20%C2%B7%20S3%20%C2%B7%20Athena-232F3E)
+![Terraform](https://img.shields.io/badge/IaC-Terraform-7B42BC)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 A lakehouse on the hydrological risk of Colombia's power system, built from public data only.
@@ -28,15 +30,20 @@ The full backfill is about 3.6 million records (480 MB raw), checked for complet
 
 ## Architecture
 ```
-GitHub Actions (Python)  ──PUT Files API──>  Unity Catalog volume (raw envelopes)
-                                                   │ Auto Loader
-                                                   v
-                                Bronze ─> Silver (Lakeflow + expectations) ─> Gold (dbt)
-                                                   │
-                                      AI/BI dashboard · Genie · MLflow forecast
+EventBridge Scheduler ─> AWS Lambda (Python extractors) ─┬─> S3 raw archive ─> Athena (ad hoc SQL)
+                                                         └─> Unity Catalog volume (raw envelopes)
+                                                                   │ Auto Loader
+                                                                   v
+                                     Bronze ─> Silver (Lakeflow + expectations) ─> Gold (dbt)
+                                                                   │
+                                                  AI/BI dashboard · Genie · MLflow forecast
 ```
-Everything runs on Databricks Free Edition and GitHub Actions at $0. The reasons behind each choice are in
-the [architecture decision records](docs/adr/README.md).
+- **AWS** runs ingestion and keeps the long-term raw archive: Lambda, EventBridge Scheduler, S3, Athena, IAM with
+  GitHub OIDC, a $1 budget alert, all in Terraform ([infra/aws](infra/aws/README.md)). Expected cost: about
+  $0.02/month.
+- **Databricks Free Edition** does the processing and analytics. **GitHub Actions** runs CI and deploys the Lambda.
+
+The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).
 
 ## Quality
 - **Data contracts** ([config/contracts.toml](config/contracts.toml)): required fields, physical value ranges and
@@ -69,6 +76,7 @@ in Databricks instead.
 src/hydro_ingest/      extractors: xm, simem, ideam, noaa; HTTP retries; local and volume sinks
 src/hydro_transforms/  Silver transforms (PySpark)
 src/hydro_quality/     data contracts
+infra/aws/             Terraform: Lambda, Scheduler, S3, Athena, OIDC, budget
 config/                XM metric catalogue, data contracts
 scripts/               backfill completeness check
 docs/adr/              architecture decision records
