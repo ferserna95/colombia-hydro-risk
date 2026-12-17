@@ -27,7 +27,7 @@
         ")\n",
         "SELECT r.obs_date, initcap(r.risk_level) AS risk_level, r.risk_drivers, r.level_fraction,\n",
         "       y.level_fraction AS level_year_ago, r.level_percentile_for_day, r.inflow_ratio_30d, r.oni,\n",
-        "       CASE WHEN r.oni > 0 THEN '+' ELSE '' END AS oni_sign,\n",
+        "       format_string('%+.2f', r.oni) AS oni_display,\n",
         "       p.spot_30d_cop_kwh, p.scarcity_price_cop_kwh\n",
         "FROM fct_hydro_risk_daily AS r\n",
         "JOIN latest AS l ON r.obs_date = l.as_of\n",
@@ -75,7 +75,7 @@
             "multilineTextboxSpec": {
               "lines": [
                 "# Colombia hydro risk\n",
-                "Hydrological risk of Colombia's power system from public XM, SIMEM and NOAA data. About 65% of the country's electricity is hydro: when reservoirs run low, inflows fall below normal and El Niño builds, spot prices approach the regulatory scarcity price. Gold tables rebuild daily; levels are useful storage as a share of capacity.\n"
+                "Hydrological risk of Colombia's power system from public XM, SIMEM and NOAA data. About 65% of the country's electricity is hydro: when reservoirs run low, inflows fall below normal and El Ni\u00f1o builds, spot prices approach the regulatory scarcity price. Gold tables rebuild daily; levels are useful storage as a share of capacity.\n"
               ]
             }
           },
@@ -209,12 +209,8 @@
                   "datasetName": "ds_now",
                   "fields": [
                     {
-                      "name": "oni",
-                      "expression": "`oni`"
-                    },
-                    {
-                      "name": "oni_sign",
-                      "expression": "`oni_sign`"
+                      "name": "oni_display",
+                      "expression": "`oni_display`"
                     }
                   ],
                   "disaggregated": true
@@ -226,23 +222,15 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "oni",
-                  "displayName": "ONI, °C anomaly",
-                  "format": {
-                    "type": "number",
-                    "decimalPlaces": {
-                      "type": "exact",
-                      "places": 2
-                    }
-                  },
-                  "formatTemplate": "{{oni_sign}}{{ @formatted }}"
+                  "fieldName": "oni_display",
+                  "displayName": "ONI, \u00b0C anomaly"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "ONI, °C anomaly",
+                "title": "ONI, \u00b0C anomaly",
                 "showDescription": true,
-                "description": "El Niño from +0.5, La Niña from -0.5."
+                "description": "El Ni\u00f1o from +0.5, La Ni\u00f1a from -0.5."
               }
             }
           },
@@ -436,7 +424,7 @@
                   },
                   {
                     "fieldName": "oni",
-                    "displayName": "ONI (°C)",
+                    "displayName": "ONI (\u00b0C)",
                     "format": {
                       "type": "number",
                       "decimalPlaces": {
@@ -865,12 +853,12 @@
                     "type": "quantitative"
                   },
                   "fieldName": "avg(oni)",
-                  "displayName": "ONI (°C)"
+                  "displayName": "ONI (\u00b0C)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Oceanic Niño Index (ENSO)"
+                "title": "Oceanic Ni\u00f1o Index (ENSO)"
               },
               "annotations": [
                 {
@@ -881,7 +869,7 @@
                       "dataType": "DOUBLE"
                     },
                     "label": {
-                      "value": "El Niño"
+                      "value": "El Ni\u00f1o"
                     },
                     "color": {
                       "value": "#C0392B"
@@ -896,7 +884,7 @@
                       "dataType": "DOUBLE"
                     },
                     "label": {
-                      "value": "La Niña"
+                      "value": "La Ni\u00f1a"
                     },
                     "color": {
                       "value": "#0072B2"
