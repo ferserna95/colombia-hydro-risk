@@ -16,7 +16,8 @@ rationing becomes possible. This project measures that risk every day.
   The next lowest years were 2020 (32%), 2013 (38%) and 2016 (39%), all El Niño or drought years.
 - In December 2026 reservoirs are at 74%, while NOAA's Oceanic Niño Index reads **+2.73**, above the
   2023-24 peak: a strong El Niño is under way.
-- On 30 April 2024 Porce II held 51.9 GWh of usable energy against a 56.0 GWh operating minimum.
+- On 30 April 2024, **11 reservoirs** were below their upper operating minimum at the same time, among them
+  Guavio (220 vs 670 GWh), Ituango (47 vs 650 GWh) and Porce II (51.9 vs 56.0 GWh).
 
 ## Sources
 | Source | Data | Since |
@@ -67,6 +68,11 @@ python scripts/check_backfill.py ./data/raw
 python -m hydro_quality.contracts ./data/raw
 
 pytest -q   # needs Java 17 for the Spark tests
+
+# Databricks: upload raw files, deploy and run the Bronze/Silver pipeline (CLI with OAuth login)
+databricks fs cp -r ./data/raw dbfs:/Volumes/hydro/raw/landing --overwrite
+databricks bundle deploy
+databricks bundle run hydro_bronze_silver
 ```
 Set `--sink /Volumes/<catalog>/<schema>/<volume>` with `DATABRICKS_HOST` and `DATABRICKS_TOKEN` to land files
 in Databricks instead.
@@ -75,6 +81,7 @@ in Databricks instead.
 ```
 src/hydro_ingest/      extractors: xm, simem, ideam, noaa; HTTP retries; local and volume sinks
 src/hydro_transforms/  Silver transforms (PySpark)
+src/hydro_pipeline/    Lakeflow pipeline: Auto Loader Bronze, AUTO CDC and materialized-view Silver
 src/hydro_quality/     data contracts
 infra/aws/             Terraform: Lambda, Scheduler, S3, Athena, OIDC, budget
 config/                XM metric catalogue, data contracts

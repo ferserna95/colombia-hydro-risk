@@ -132,3 +132,61 @@ def test_river_level_is_averaged_not_summed(spark):
     )
     (row,) = ideam_silver.daily_by_station(ideam_silver.parse_readings(raw, "nivel_rio")).collect()
     assert (row.value, row.min, row.max) == (120.0, 100.0, 140.0)
+
+
+def simem_doc(dataset, extracted_at, records):
+    return json.dumps({"dataset": dataset, "extracted_at": extracted_at, "result": {"records": records}})
+
+
+def test_simem_reservoirs_cast_fields_and_keep_latest_extraction(spark):
+    from hydro_transforms import simem_silver
+
+    rec = {
+        "Fecha": "2024-04-30",
+        "CodigoEmbalse": " porce2 ",
+        "RegionHidrologica": "Antioquia",
+        "VolumenUtilDiarioEnergia": 51916300.0,
+        "CapacidadUtilEnergia": 1.0e8,
+        "MinimoOperativoSuperior": 56000000.0,
+    }
+    revised = {**rec, "VolumenUtilDiarioEnergia": 52000000.0}
+    other = {**rec, "Fecha": "2024-04-29"}
+    df = simem_silver.reservoirs(
+        bronze(
+            spark,
+            simem_doc("reservas_hidraulicas", "2024-05-01T00:00:00+00:00", [rec, other]),
+            simem_doc("reservas_hidraulicas", "2024-05-02T00:00:00+00:00", [revised]),
+            simem_doc("aportes_energia", "2024-05-02T00:00:00+00:00", [{"Fecha": "2024-04-30"}]),
+        )
+    )
+    rows = {r["obs_date"]: r for r in df.collect()}
+    assert set(rows) == {date(2024, 4, 29), date(2024, 4, 30)}
+    latest = rows[date(2024, 4, 30)]
+    assert latest["reservoir_code"] == "PORCE2" and latest["hydro_region"] == "ANTIOQUIA"
+    assert latest["usable_kwh"] == 52000000.0 and latest["min_operating_upper_kwh"] == 56000000.0
+    assert latest["spill_kwh"] is None
+
+
+def test_simem_spot_price_keeps_every_settlement_version(spark):
+    from hydro_transforms import simem_silver
+
+    recs = [
+        {"CodigoVariable": "PB_Nal", "FechaHora": "2024-04-01 13:00:00", "Version": "TX1", "Valor": 900.5},
+        {"CodigoVariable": "PB_Nal", "FechaHora": "2024-04-01 13:00:00", "Version": "TX2", "Valor": "905.1"},
+    ]
+    df = simem_silver.spot_price(bronze(spark, simem_doc("precio_bolsa_horario", "2024-04-02T00:00:00Z", recs)))
+    got = sorted((r["version"], r["price_cop_kwh"]) for r in df.collect())
+    assert got == [("TX1", 900.5), ("TX2", 905.1)]
+
+
+def test_oni_uses_the_newest_snapshot_and_labels_phases(spark):
+    from hydro_transforms import noaa_silver
+
+    old = " SEAS  YR   TOTAL   ANOM\n  SON 2026  29.00   1.00\n"
+    new = " SEAS  YR   TOTAL   ANOM\n  ASO 2026  28.50  -0.70\n  SON 2026  29.90   2.73\n"
+    snaps = spark.createDataFrame(
+        [(old, "noaa/oni/2026-11-10.txt"), (new, "noaa/oni/2026-12-15.txt")], "raw string, source_file string"
+    )
+    rows = {r["season"]: r for r in noaa_silver.oni(snaps).collect()}
+    assert rows["SON"]["oni"] == 2.73 and rows["SON"]["phase"] == "el_nino"
+    assert rows["ASO"]["phase"] == "la_nina" and rows["SON"]["season_center"] == date(2026, 10, 1)

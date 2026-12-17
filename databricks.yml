@@ -1,0 +1,28 @@
+# Databricks Asset Bundle: everything the workspace runs is declared here and deployed with
+#   databricks bundle deploy && databricks bundle run hydro_bronze_silver
+bundle:
+  name: colombia-hydro-risk
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog holding the raw, bronze, silver and gold schemas
+    default: hydro
+
+sync:
+  include:
+    - src/hydro_ingest/*.py
+    - src/hydro_transforms/*.py
+    - src/hydro_pipeline/*.py
+  exclude:
+    - data/**
+    - infra/**
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-77853419-453e.cloud.databricks.com

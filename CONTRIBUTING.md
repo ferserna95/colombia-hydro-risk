@@ -44,6 +44,12 @@ On Windows, a host name with an underscore breaks Spark; the test fixture alread
   `python -m hydro_quality.contracts ./data/raw --all` and record surprising findings in an ADR.
 - After a backfill: `python scripts/check_backfill.py ./data/raw` must print `OK: nothing missing`.
 
+## Databricks
+- Deploy only through the bundle (`databricks.yml`, `resources/`): `databricks bundle validate`, `deploy`, `run`.
+  Nothing is created by hand in the console.
+- Pipeline code must not read data at definition time (no `collect()` outside a flow): Bronze can be empty when
+  the pipeline is analyzed.
+
 ## Decisions
 A change in architecture, cost or data source gets an ADR in `docs/adr/` before the code. Accepted ADRs are
 not rewritten; a new ADR amends or supersedes them.

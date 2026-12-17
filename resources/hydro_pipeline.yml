@@ -1,0 +1,17 @@
+resources:
+  pipelines:
+    hydro_bronze_silver:
+      name: hydro-bronze-silver
+      catalog: ${var.catalog}
+      schema: bronze
+      serverless: true
+      channel: CURRENT
+      continuous: false
+      # Added to sys.path, so the pipeline imports hydro_transforms and hydro_ingest like the local tests do.
+      root_path: ../src
+      libraries:
+        - file:
+            path: ../src/hydro_pipeline/pipeline.py
+      configuration:
+        hydro.catalog: ${var.catalog}
+        hydro.landing: /Volumes/${var.catalog}/raw/landing

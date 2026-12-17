@@ -14,3 +14,4 @@ A decision is never edited after it is accepted; a new ADR supersedes it.
 | [0006](0006-data-contracts.md) | Data contracts and freshness checks on raw files | Accepted |
 | [0007](0007-sole-author-guardrails.md) | Pre-commit guardrails enforced locally and in CI | Accepted |
 | [0008](0008-aws-at-near-zero-cost.md) | AWS for ingestion and the raw archive, at near-zero cost | Accepted |
+| [0009](0009-lakeflow-pipeline-and-bundles.md) | One Lakeflow pipeline for Bronze and Silver, deployed as an Asset Bundle | Accepted |
