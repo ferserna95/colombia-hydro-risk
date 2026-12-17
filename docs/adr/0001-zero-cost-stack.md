@@ -1,6 +1,6 @@
 # 0001. Zero-cost stack: Databricks Free Edition and GitHub Actions
 
-- Status: Accepted
+- Status: Accepted, amended by [0008](0008-aws-at-near-zero-cost.md)
 - Date: 2026-12-11
 
 ## Context
@@ -13,7 +13,7 @@ job tasks, one pipeline per type, outbound internet only to a list of trusted do
 
 ## Decision
 Run the lakehouse on Databricks Free Edition and everything else (extraction, tests, deployment) on GitHub Actions.
-No AWS or other paid cloud resources.
+No AWS or other paid cloud resources. (Amended by ADR 0008: AWS within always-free limits and a $1/month budget.)
 
 ## Consequences
 - Cost stays at $0, and the project is reproducible by anyone with a free account.
