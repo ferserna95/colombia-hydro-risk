@@ -14,45 +14,21 @@
       ]
     },
     {
-      "name": "ds_kpi",
-      "displayName": "Latest national indicators",
-      "queryLines": [
-        "WITH d AS (SELECT * FROM fct_system_daily WHERE NOT level_is_suspect),\n",
-        "latest AS (\n",
-        "  SELECT max(obs_date) AS as_of,\n",
-        "         max_by(level_fraction, obs_date) AS level_now,\n",
-        "         max_by(inflow_ratio_30d, obs_date) AS inflow_ratio_now,\n",
-        "         max_by(oni, obs_date) AS oni_now,\n",
-        "         max(CASE WHEN spot_price_avg_cop_kwh IS NOT NULL THEN obs_date END) AS price_as_of\n",
-        "  FROM d\n",
-        "),\n",
-        "prices AS (\n",
-        "  SELECT avg(d.spot_price_avg_cop_kwh) AS spot_30d, max_by(d.scarcity_price_cop_kwh, d.obs_date) AS scarcity_now\n",
-        "  FROM d CROSS JOIN latest AS l\n",
-        "  WHERE d.obs_date > date_sub(l.price_as_of, 30) AND d.obs_date <= l.price_as_of\n",
-        "),\n",
-        "year_ago AS (\n",
-        "  SELECT d.level_fraction AS level_year_ago\n",
-        "  FROM d JOIN latest AS l ON d.obs_date = add_months(l.as_of, -12)\n",
-        ")\n",
-        "SELECT d.obs_date, d.level_fraction, d.inflow_ratio_30d, d.oni, d.spot_price_avg_cop_kwh,\n",
-        "       l.as_of, l.level_now, l.inflow_ratio_now, l.oni_now, p.spot_30d, p.scarcity_now, y.level_year_ago\n",
-        "FROM d CROSS JOIN latest AS l CROSS JOIN prices AS p CROSS JOIN year_ago AS y\n",
-        "WHERE d.obs_date > add_months(l.as_of, -12)\n"
-      ]
-    },
-    {
-      "name": "ds_risk_now",
-      "displayName": "Latest risk level",
+      "name": "ds_now",
+      "displayName": "Latest national indicators and risk level",
       "queryLines": [
         "WITH latest AS (SELECT max(obs_date) AS as_of FROM fct_hydro_risk_daily),\n",
+        "price_day AS (SELECT max(obs_date) AS price_as_of FROM fct_system_daily WHERE spot_price_avg_cop_kwh IS NOT NULL),\n",
         "prices AS (\n",
-        "  SELECT max_by(s.scarcity_price_cop_kwh, s.obs_date) AS scarcity_price_cop_kwh\n",
-        "  FROM fct_system_daily AS s WHERE s.scarcity_price_cop_kwh IS NOT NULL\n",
+        "  SELECT avg(s.spot_price_avg_cop_kwh) AS spot_30d_cop_kwh,\n",
+        "         max_by(s.scarcity_price_cop_kwh, s.obs_date) AS scarcity_price_cop_kwh\n",
+        "  FROM fct_system_daily AS s CROSS JOIN price_day AS d\n",
+        "  WHERE s.obs_date > date_sub(d.price_as_of, 30) AND s.obs_date <= d.price_as_of\n",
         ")\n",
         "SELECT r.obs_date, initcap(r.risk_level) AS risk_level, r.risk_drivers, r.level_fraction,\n",
         "       y.level_fraction AS level_year_ago, r.level_percentile_for_day, r.inflow_ratio_30d, r.oni,\n",
-        "       p.scarcity_price_cop_kwh\n",
+        "       CASE WHEN r.oni > 0 THEN '+' ELSE '' END AS oni_sign,\n",
+        "       p.spot_30d_cop_kwh, p.scarcity_price_cop_kwh\n",
         "FROM fct_hydro_risk_daily AS r\n",
         "JOIN latest AS l ON r.obs_date = l.as_of\n",
         "LEFT JOIN fct_system_daily AS y ON y.obs_date = add_months(l.as_of, -12)\n",
@@ -117,14 +93,18 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi",
+                  "datasetName": "ds_now",
                   "fields": [
                     {
-                      "name": "max(level_now)",
-                      "expression": "MAX(`level_now`)"
+                      "name": "level_fraction",
+                      "expression": "`level_fraction`"
+                    },
+                    {
+                      "name": "level_year_ago",
+                      "expression": "`level_year_ago`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
@@ -133,8 +113,19 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "max(level_now)",
-                  "displayName": "National storage (% of capacity)",
+                  "fieldName": "level_fraction",
+                  "displayName": "Storage, % of capacity",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 1
+                    }
+                  }
+                },
+                "target": {
+                  "fieldName": "level_year_ago",
+                  "displayName": "Same day last year",
                   "format": {
                     "type": "number-percent",
                     "decimalPlaces": {
@@ -146,9 +137,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "National storage (% of capacity)",
+                "title": "Storage, % of capacity",
                 "showDescription": true,
-                "description": "Useful energy stored in all SIN reservoirs over their useful capacity, latest day."
+                "description": "Small figure: same day last year."
               }
             }
           },
@@ -156,7 +147,7 @@
             "x": 0,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
@@ -166,14 +157,14 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi",
+                  "datasetName": "ds_now",
                   "fields": [
                     {
-                      "name": "max(inflow_ratio_now)",
-                      "expression": "MAX(`inflow_ratio_now`)"
+                      "name": "inflow_ratio_30d",
+                      "expression": "`inflow_ratio_30d`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
@@ -182,8 +173,8 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "max(inflow_ratio_now)",
-                  "displayName": "Inflows, last 30 days (% of normal)",
+                  "fieldName": "inflow_ratio_30d",
+                  "displayName": "Inflows 30 d, % of normal",
                   "format": {
                     "type": "number-percent",
                     "decimalPlaces": {
@@ -195,9 +186,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Inflows, last 30 days (% of normal)",
+                "title": "Inflows 30 d, % of normal",
                 "showDescription": true,
-                "description": "Energy inflows over XM's historical mean for the same days."
+                "description": "100% = historical mean for these days."
               }
             }
           },
@@ -205,7 +196,7 @@
             "x": 3,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
@@ -215,14 +206,18 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi",
+                  "datasetName": "ds_now",
                   "fields": [
                     {
-                      "name": "max(oni_now)",
-                      "expression": "MAX(`oni_now`)"
+                      "name": "oni",
+                      "expression": "`oni`"
+                    },
+                    {
+                      "name": "oni_sign",
+                      "expression": "`oni_sign`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
@@ -231,22 +226,23 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "max(oni_now)",
-                  "displayName": "Oceanic Niño Index (°C anomaly)",
+                  "fieldName": "oni",
+                  "displayName": "ONI, °C anomaly",
                   "format": {
                     "type": "number",
                     "decimalPlaces": {
                       "type": "exact",
-                      "places": 1
+                      "places": 2
                     }
-                  }
+                  },
+                  "formatTemplate": "{{oni_sign}}{{ @formatted }}"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Oceanic Niño Index (°C anomaly)",
+                "title": "ONI, °C anomaly",
                 "showDescription": true,
-                "description": "Latest NOAA season. +0.5 or more is El Niño, -0.5 or less La Niña."
+                "description": "El Niño from +0.5, La Niña from -0.5."
               }
             }
           },
@@ -254,7 +250,7 @@
             "x": 6,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
@@ -264,14 +260,18 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_kpi",
+                  "datasetName": "ds_now",
                   "fields": [
                     {
-                      "name": "max(spot_30d)",
-                      "expression": "MAX(`spot_30d`)"
+                      "name": "spot_30d_cop_kwh",
+                      "expression": "`spot_30d_cop_kwh`"
+                    },
+                    {
+                      "name": "scarcity_price_cop_kwh",
+                      "expression": "`scarcity_price_cop_kwh`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
@@ -280,8 +280,19 @@
               "widgetType": "counter",
               "encodings": {
                 "value": {
-                  "fieldName": "max(spot_30d)",
-                  "displayName": "Spot price, 30-day average (COP/kWh)",
+                  "fieldName": "spot_30d_cop_kwh",
+                  "displayName": "Spot price 30 d, COP/kWh",
+                  "format": {
+                    "type": "number",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 0
+                    }
+                  }
+                },
+                "target": {
+                  "fieldName": "scarcity_price_cop_kwh",
+                  "displayName": "Scarcity price",
                   "format": {
                     "type": "number",
                     "decimalPlaces": {
@@ -293,9 +304,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Spot price, 30-day average (COP/kWh)",
+                "title": "Spot price 30 d, COP/kWh",
                 "showDescription": true,
-                "description": "National spot price, final settlement. Scarcity price in the table below."
+                "description": "Small figure: scarcity price."
               }
             }
           },
@@ -303,7 +314,7 @@
             "x": 9,
             "y": 2,
             "width": 3,
-            "height": 3
+            "height": 4
           }
         },
         {
@@ -313,7 +324,7 @@
               {
                 "name": "main_query",
                 "query": {
-                  "datasetName": "ds_risk_now",
+                  "datasetName": "ds_now",
                   "fields": [
                     {
                       "name": "obs_date",
@@ -363,7 +374,7 @@
                 "showTitle": true,
                 "title": "Risk level today",
                 "showDescription": true,
-                "description": "Transparent rules on storage, inflows, ENSO and prices; not an official XM or CREG indicator."
+                "description": "Historical percentile: 27% means storage on this date is lower than in 73% of earlier years. Rules are this project's, not an official XM or CREG indicator."
               },
               "encodings": {
                 "columns": [
@@ -403,7 +414,7 @@
                   },
                   {
                     "fieldName": "level_percentile_for_day",
-                    "displayName": "Rank vs earlier years (same date)",
+                    "displayName": "Historical percentile for this date",
                     "format": {
                       "type": "number-percent",
                       "decimalPlaces": {
@@ -451,9 +462,9 @@
           },
           "position": {
             "x": 0,
-            "y": 5,
+            "y": 6,
             "width": 12,
-            "height": 3
+            "height": 4
           }
         },
         {
@@ -561,7 +572,7 @@
           },
           "position": {
             "x": 0,
-            "y": 8,
+            "y": 10,
             "width": 12,
             "height": 6
           }
@@ -658,7 +669,7 @@
           },
           "position": {
             "x": 0,
-            "y": 14,
+            "y": 16,
             "width": 6,
             "height": 6
           }
@@ -745,7 +756,7 @@
           },
           "position": {
             "x": 6,
-            "y": 14,
+            "y": 16,
             "width": 6,
             "height": 6
           }
@@ -811,7 +822,7 @@
           },
           "position": {
             "x": 0,
-            "y": 20,
+            "y": 22,
             "width": 6,
             "height": 6
           }
@@ -897,7 +908,7 @@
           },
           "position": {
             "x": 6,
-            "y": 20,
+            "y": 22,
             "width": 6,
             "height": 6
           }

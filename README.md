@@ -14,8 +14,8 @@ rationing becomes possible. This project measures that risk every day.
 ## What the data already shows
 - On **18 April 2024** the national reservoir level fell to **28.6%**, the lowest since at least 2000.
   The next lowest years were 2020 (32%), 2013 (38%) and 2016 (39%), all El Niño or drought years.
-- In December 2026 reservoirs are at 74%, while NOAA's Oceanic Niño Index reads **+2.73**, above the
-  2023-24 peak: a strong El Niño is under way.
+- In December 2026 reservoirs are at 74%, while NOAA's Oceanic Niño Index reads **+2.73** (Sep-Nov),
+  the highest value since the series began in 1950 (previous peak +2.59 in Nov-Jan 2015-16).
 
 ## Sources
 | Source | Data | Since |
