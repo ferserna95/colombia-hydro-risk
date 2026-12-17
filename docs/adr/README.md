@@ -1,0 +1,15 @@
+# Architecture Decision Records
+
+Short records of the decisions that shape this project: the context, what was decided, and what it costs.
+Format: [Michael Nygard's ADR template](https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions).
+A decision is never edited after it is accepted; a new ADR supersedes it.
+
+| # | Decision | Status |
+|---|----------|--------|
+| [0001](0001-zero-cost-stack.md) | Zero-cost stack: Databricks Free Edition and GitHub Actions | Accepted |
+| [0002](0002-extract-outside-databricks.md) | Extract in GitHub Actions, land raw files in a Unity Catalog volume | Accepted |
+| [0003](0003-raw-envelopes-and-idempotent-windows.md) | Keep raw responses in envelopes, one file per calendar-month window | Accepted |
+| [0004](0004-medallion-with-expectations.md) | Medallion layers with expectations that warn before they drop | Accepted |
+| [0005](0005-sources-of-truth.md) | XM for history since 2000, SIMEM for operating limits and prices | Accepted |
+| [0006](0006-data-contracts.md) | Data contracts and freshness checks on raw files | Accepted |
+| [0007](0007-sole-author-guardrails.md) | Pre-commit guardrails enforced locally and in CI | Accepted |
