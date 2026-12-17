@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: stg_xm_system_daily
+    description: National hydrology and demand per day (XM, GWh; level as a fraction of usable capacity).
+    columns:
+      - name: obs_date
+        data_tests: [unique, not_null]
+      - name: level_fraction
+        data_tests: [not_null]
+
+  - name: stg_spot_price_hourly
+    description: National spot price per hour, most mature settlement version.
+    columns:
+      - name: price_ts
+        data_tests: [unique, not_null]
+      - name: settlement_version
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [TX1, TX2, TX3, TX4, TX5, TX6, TX7, TX8, TXF, TXR]
+
+  - name: stg_scarcity_price_monthly
+    description: Comparable scarcity price per month (upper price from March 2025).
+    columns:
+      - name: month
+        data_tests: [unique, not_null]
+      - name: scarcity_price_cop_kwh
+        data_tests: [not_null]
+
+  - name: stg_simem_reservoir_daily
+    description: SIMEM reservoirs without aggregate rows.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [obs_date, reservoir_code]

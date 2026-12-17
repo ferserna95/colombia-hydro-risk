@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: dim_reservoir
+    description: Reservoir catalogue as SCD type 2 (valid_from inclusive, valid_to exclusive).
+    columns:
+      - name: reservoir_code
+        data_tests: [not_null]
+      - name: is_current
+        description: True for the version valid today; exactly one per reservoir.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [reservoir_code, version_number]
+
+  - name: fct_system_daily
+    description: National storage, inflows, demand, prices and ENSO phase per day, 2000 to today.
+    columns:
+      - name: obs_date
+        data_tests: [unique, not_null]
+      - name: enso_phase
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [el_nino, la_nina, neutral]
+      - name: level_percentile_for_day
+        description: 0 = lowest level ever recorded for that calendar day, 1 = highest.
+
+  - name: fct_reservoir_daily
+    description: Storage, capacity and spills of each reservoir, 2013 to today. MOS/MOI kept as published.
+    columns:
+      - name: reservoir_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_reservoir')
+                field: reservoir_code
+              config:
+                severity: warn
+        description: >
+          SISGA, TOMINE and NEUSA (Bogota system) appear in SIMEM until June 2025 but not in XM's current
+          catalogue, so they have no dimension row (warning, about 13,700 reservoir-days).
+      - name: mos_gwh
+        description: Minimo Operativo Superior as published by SIMEM; reference volume not documented.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [obs_date, reservoir_code]
+
+  - name: fct_hydro_risk_daily
+    description: Daily risk level with the inputs and the drivers that explain it.
+    columns:
+      - name: obs_date
+        data_tests: [unique, not_null]
+      - name: risk_level
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [normal, elevated, high, critical]

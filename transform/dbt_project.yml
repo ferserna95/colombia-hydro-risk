@@ -1,0 +1,19 @@
+name: hydro_gold
+version: "1.0.0"
+profile: hydro
+config-version: 2
+
+model-paths: ["models"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+models:
+  hydro_gold:
+    +persist_docs:
+      relation: true
+      columns: true
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

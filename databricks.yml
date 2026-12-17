@@ -10,15 +10,22 @@ variables:
   catalog:
     description: Unity Catalog catalog holding the raw, bronze, silver and gold schemas
     default: hydro
+  warehouse_id:
+    description: SQL warehouse that runs dbt (Free Edition has one)
+    lookup:
+      warehouse: Serverless Starter Warehouse
 
 sync:
   include:
     - src/hydro_ingest/*.py
     - src/hydro_transforms/*.py
     - src/hydro_pipeline/*.py
+    - transform/**
   exclude:
     - data/**
     - infra/**
+    - transform/target/**
+    - transform/logs/**
 
 targets:
   dev:

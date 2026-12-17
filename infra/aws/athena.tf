@@ -110,21 +110,29 @@ resource "aws_athena_named_query" "system_level" {
   SQL
 }
 
-resource "aws_athena_named_query" "reservoirs_below_minimum" {
-  name        = "reservoirs-below-operating-minimum"
-  description = "Days when a reservoir's usable energy fell below its upper operating minimum (SIMEM, 2013+)"
+resource "aws_athena_named_query" "spot_vs_scarcity" {
+  name        = "spot-price-vs-scarcity-price"
+  description = "Monthly average national spot price against the regulatory scarcity price (SIMEM, 2013+)"
   workgroup   = aws_athena_workgroup.hydro.name
   database    = aws_glue_catalog_database.raw.name
   query       = <<-SQL
-    SELECT r['Fecha'] AS obs_date,
-           r['CodigoEmbalse'] AS reservoir,
-           CAST(r['VolumenUtilDiarioEnergia'] AS double) / 1e6 AS usable_gwh,
-           CAST(r['MinimoOperativoSuperior'] AS double) / 1e6 AS minimum_gwh
-    FROM simem_raw
-    CROSS JOIN UNNEST(result.records) AS t(r)
-    WHERE dataset = 'reservas_hidraulicas'
-      AND CAST(r['VolumenUtilDiarioEnergia'] AS double) < CAST(r['MinimoOperativoSuperior'] AS double)
-    ORDER BY obs_date DESC
-    LIMIT 100
+    WITH spot AS (
+      SELECT date_trunc('month', CAST(substr(r['FechaHora'], 1, 10) AS date)) AS month,
+             avg(CAST(r['Valor'] AS double)) AS spot_cop_kwh
+      FROM simem_raw CROSS JOIN UNNEST(result.records) AS t(r)
+      WHERE dataset = 'precio_bolsa_horario' AND r['CodigoVariable'] = 'PB_Nal' AND r['Version'] = 'TXF'
+      GROUP BY 1
+    ),
+    scarcity AS (
+      SELECT CAST(r['Fecha'] AS date) AS month, max(CAST(r['Valor'] AS double)) AS scarcity_cop_kwh
+      FROM simem_raw CROSS JOIN UNNEST(result.records) AS t(r)
+      WHERE dataset = 'precio_escasez' AND r['CodigoVariable'] IN ('PrecioEscasez', 'PrecioEscasezSuperior')
+      GROUP BY 1
+    )
+    SELECT month, round(spot_cop_kwh, 1) AS spot, round(scarcity_cop_kwh, 1) AS scarcity,
+           round(spot_cop_kwh / scarcity_cop_kwh, 2) AS ratio
+    FROM spot JOIN scarcity USING (month)
+    ORDER BY ratio DESC
+    LIMIT 24
   SQL
 }

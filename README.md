@@ -16,14 +16,12 @@ rationing becomes possible. This project measures that risk every day.
   The next lowest years were 2020 (32%), 2013 (38%) and 2016 (39%), all El Niño or drought years.
 - In December 2026 reservoirs are at 74%, while NOAA's Oceanic Niño Index reads **+2.73**, above the
   2023-24 peak: a strong El Niño is under way.
-- On 30 April 2024, **11 reservoirs** were below their upper operating minimum at the same time, among them
-  Guavio (220 vs 670 GWh), Ituango (47 vs 650 GWh) and Porce II (51.9 vs 56.0 GWh).
 
 ## Sources
 | Source | Data | Since |
 |--------|------|-------|
 | [XM](https://www.xm.com.co/) API | Reservoir level, inflows, spills, demand (15 daily metrics) | 2000 |
-| [SIMEM](https://www.simem.co/) | Operating minimums, hourly spot price, scarcity price | 2013 |
+| [SIMEM](https://www.simem.co/) | Reservoir storage and spills, hourly spot price, scarcity price | 2013 |
 | [IDEAM](https://www.datos.gov.co/) (CC BY-SA 4.0) | Rain and river level per station | 2001-2003 |
 | [NOAA CPC](https://www.cpc.ncep.noaa.gov/) | Oceanic Niño Index | 1950 |
 
@@ -52,6 +50,8 @@ The reasons behind each choice are in the [architecture decision records](docs/a
 - **Silver expectations**: rows that cannot be read are dropped; suspicious rows are kept and flagged.
 - **Pre-commit**: ruff, mypy, secret detection and commit-message checks, locally and in CI.
 - **Tests**: pytest, including PySpark transforms on a local Spark session.
+- **Gold tests** (dbt, 34 per run): keys, accepted values, XM vs SIMEM reconciliation per reservoir (agree within
+  0.5% on 98.4% of reservoir-days) and a regression anchor on the 2024 national minimum.
 
 ## Quickstart
 ```bash
@@ -72,7 +72,7 @@ pytest -q   # needs Java 17 for the Spark tests
 # Databricks: upload raw files, deploy and run the Bronze/Silver pipeline (CLI with OAuth login)
 databricks fs cp -r ./data/raw dbfs:/Volumes/hydro/raw/landing --overwrite
 databricks bundle deploy
-databricks bundle run hydro_bronze_silver
+databricks bundle run hydro_daily        # pipeline, then dbt build of Gold (transform/)
 ```
 Set `--sink /Volumes/<catalog>/<schema>/<volume>` with `DATABRICKS_HOST` and `DATABRICKS_TOKEN` to land files
 in Databricks instead.

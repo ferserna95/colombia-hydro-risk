@@ -1,6 +1,6 @@
 # 0005. XM for history since 2000, SIMEM for operating limits and prices
 
-- Status: Accepted
+- Status: Accepted (amended by 0010)
 - Date: 2026-12-14
 
 ## Context

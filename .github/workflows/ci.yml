@@ -50,3 +50,18 @@ jobs:
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+
+  dbt:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: transform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install "dbt-databricks>=1.10.6,<2"
+      - name: Parse models and tests (no warehouse connection)
+        run: dbt parse --profiles-dir profiles --no-send-anonymous-usage-stats

@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: silver
+    database: hydro
+    schema: silver
+    description: Typed, deduplicated tables written by the Lakeflow pipeline (src/hydro_pipeline).
+    tables:
+      - name: xm_daily
+        description: One row per XM metric, entity and day (latest extraction).
+      - name: xm_reservoirs
+        description: Reservoir catalogue, one row per reservoir and XM snapshot date.
+      - name: simem_reservoirs
+        description: Daily energy, capacity and operating minimums per SIMEM reservoir code (kWh), 2013+.
+      - name: simem_spot_price
+        description: Hourly spot price per variable and settlement version (COP/kWh), 2013+.
+      - name: simem_scarcity_price
+        description: Monthly scarcity price variables (COP/kWh), 2013+.
+      - name: oni
+        description: Oceanic Nino Index per 3-month season (latest NOAA snapshot).
