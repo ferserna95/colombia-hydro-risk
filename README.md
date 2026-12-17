@@ -44,6 +44,18 @@ EventBridge Scheduler ─> AWS Lambda (Python extractors) ─┬─> S3 raw arch
 
 The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).
 
+## Dashboard
+An AI/BI dashboard on the Gold tables ([dashboards/hydro_risk.lvdash.json](dashboards/hydro_risk.lvdash.json)),
+deployed with the bundle:
+- **National risk**: storage level against the same day last year, 30-day inflows against normal, ONI, spot price
+  against the scarcity price, today's risk level with the rules that fired, and the history since 2000 (storage,
+  days per risk level and year, prices, inflows, ENSO).
+- **Reservoirs**: latest level of each reservoir, storage by hydrological region, and a detail table.
+- Global filters for period and hydrological region.
+
+The spot price series keeps XM's final settlement, including the one-day 7,233 COP/kWh price of 2024-09-30 set
+when the shortage statute was activated; the chart marks it.
+
 ## Quality
 - **Data contracts** ([config/contracts.toml](config/contracts.toml)): required fields, physical value ranges and
   freshness per source. `python -m hydro_quality.contracts ./data/raw` fails when a source changes shape or goes stale.
@@ -87,6 +99,9 @@ src/hydro_quality/     data contracts
 infra/aws/             Terraform: Lambda, Scheduler, S3, Athena, OIDC, budget
 config/                XM metric catalogue, data contracts
 scripts/               backfill completeness check
+transform/             dbt project: Gold staging, dimension and fact models, tests
+dashboards/            AI/BI dashboard definition
+resources/             bundle resources: pipeline, daily job, dashboard
 docs/adr/              architecture decision records
 ```
 

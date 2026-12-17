@@ -1,0 +1,1348 @@
+{
+  "datasets": [
+    {
+      "name": "ds_daily",
+      "displayName": "National system, daily",
+      "queryLines": [
+        "SELECT s.obs_date, s.level_fraction, s.usable_gwh, s.capacity_gwh, s.inflow_gwh, s.inflow_hist_gwh,\n",
+        "       s.inflow_ratio_30d, s.demand_gwh, s.spot_price_avg_cop_kwh, s.scarcity_price_cop_kwh, s.oni,\n",
+        "       initcap(replace(s.enso_phase, '_', ' ')) AS enso_phase, r.level_percentile_for_day,\n",
+        "       initcap(coalesce(r.risk_level, 'not rated')) AS risk_level, r.risk_drivers\n",
+        "FROM fct_system_daily AS s\n",
+        "LEFT JOIN fct_hydro_risk_daily AS r ON r.obs_date = s.obs_date\n",
+        "WHERE NOT s.level_is_suspect\n"
+      ]
+    },
+    {
+      "name": "ds_kpi",
+      "displayName": "Latest national indicators",
+      "queryLines": [
+        "WITH d AS (SELECT * FROM fct_system_daily WHERE NOT level_is_suspect),\n",
+        "latest AS (\n",
+        "  SELECT max(obs_date) AS as_of,\n",
+        "         max_by(level_fraction, obs_date) AS level_now,\n",
+        "         max_by(inflow_ratio_30d, obs_date) AS inflow_ratio_now,\n",
+        "         max_by(oni, obs_date) AS oni_now,\n",
+        "         max(CASE WHEN spot_price_avg_cop_kwh IS NOT NULL THEN obs_date END) AS price_as_of\n",
+        "  FROM d\n",
+        "),\n",
+        "prices AS (\n",
+        "  SELECT avg(d.spot_price_avg_cop_kwh) AS spot_30d, max_by(d.scarcity_price_cop_kwh, d.obs_date) AS scarcity_now\n",
+        "  FROM d CROSS JOIN latest AS l\n",
+        "  WHERE d.obs_date > date_sub(l.price_as_of, 30) AND d.obs_date <= l.price_as_of\n",
+        "),\n",
+        "year_ago AS (\n",
+        "  SELECT d.level_fraction AS level_year_ago\n",
+        "  FROM d JOIN latest AS l ON d.obs_date = add_months(l.as_of, -12)\n",
+        ")\n",
+        "SELECT d.obs_date, d.level_fraction, d.inflow_ratio_30d, d.oni, d.spot_price_avg_cop_kwh,\n",
+        "       l.as_of, l.level_now, l.inflow_ratio_now, l.oni_now, p.spot_30d, p.scarcity_now, y.level_year_ago\n",
+        "FROM d CROSS JOIN latest AS l CROSS JOIN prices AS p CROSS JOIN year_ago AS y\n",
+        "WHERE d.obs_date > add_months(l.as_of, -12)\n"
+      ]
+    },
+    {
+      "name": "ds_risk_now",
+      "displayName": "Latest risk level",
+      "queryLines": [
+        "SELECT obs_date, initcap(risk_level) AS risk_level, risk_drivers, level_fraction, level_percentile_for_day,\n",
+        "       inflow_ratio_30d, oni\n",
+        "FROM fct_hydro_risk_daily\n",
+        "ORDER BY obs_date DESC\n",
+        "LIMIT 1\n"
+      ]
+    },
+    {
+      "name": "ds_regions",
+      "displayName": "Storage by hydrological region, monthly",
+      "queryLines": [
+        "SELECT date_trunc('MONTH', obs_date) AS obs_date, initcap(hydro_region) AS hydro_region,\n",
+        "       sum(usable_gwh) / sum(capacity_gwh) AS level_fraction\n",
+        "FROM fct_reservoir_daily\n",
+        "WHERE capacity_gwh > 0\n",
+        "GROUP BY 1, 2\n"
+      ]
+    },
+    {
+      "name": "ds_reservoirs",
+      "displayName": "Reservoirs, latest day",
+      "queryLines": [
+        "WITH latest AS (SELECT max(obs_date) AS as_of FROM fct_reservoir_daily)\n",
+        "SELECT initcap(r.reservoir_name) AS reservoir_name, initcap(r.hydro_region) AS hydro_region, r.obs_date AS as_of, r.usable_gwh, r.capacity_gwh,\n",
+        "       r.level_fraction, y.level_fraction AS level_year_ago,\n",
+        "       coalesce((SELECT sum(s.spill_gwh) FROM fct_reservoir_daily AS s\n",
+        "         WHERE s.reservoir_code = r.reservoir_code AND s.obs_date > date_sub(l.as_of, 30)), 0) AS spill_30d_gwh\n",
+        "FROM fct_reservoir_daily AS r\n",
+        "JOIN latest AS l ON r.obs_date = l.as_of\n",
+        "LEFT JOIN fct_reservoir_daily AS y ON y.reservoir_code = r.reservoir_code AND y.obs_date = add_months(l.as_of, -12)\n",
+        "ORDER BY r.level_fraction\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "National risk",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Colombia hydro risk\n",
+                "Hydrological risk of Colombia's power system from public XM, SIMEM and NOAA data. About 65% of the country's electricity is hydro: when reservoirs run low, inflows fall below normal and El Niño builds, spot prices approach the regulatory scarcity price. Gold tables rebuild daily; levels are useful storage as a share of capacity.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-level",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi",
+                  "fields": [
+                    {
+                      "name": "max(level_now)",
+                      "expression": "MAX(`level_now`)"
+                    },
+                    {
+                      "name": "max(level_year_ago)",
+                      "expression": "MAX(`level_year_ago`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(level_now)",
+                  "displayName": "National storage level",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "target": {
+                  "fieldName": "max(level_year_ago)",
+                  "displayName": "Same day last year"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "National storage level"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-inflows",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi",
+                  "fields": [
+                    {
+                      "name": "max(inflow_ratio_now)",
+                      "expression": "MAX(`inflow_ratio_now`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(inflow_ratio_now)",
+                  "displayName": "Inflows, last 30 days",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }} of normal"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Inflows, last 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-oni",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi",
+                  "fields": [
+                    {
+                      "name": "max(oni_now)",
+                      "expression": "MAX(`oni_now`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(oni_now)",
+                  "displayName": "Oceanic Niño Index",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "exact",
+                      "places": 2
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }} °C"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Oceanic Niño Index",
+                "showDescription": true,
+                "description": "Latest NOAA season. +0.5 or more is El Niño."
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-spot",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_kpi",
+                  "fields": [
+                    {
+                      "name": "max(spot_30d)",
+                      "expression": "MAX(`spot_30d`)"
+                    },
+                    {
+                      "name": "max(scarcity_now)",
+                      "expression": "MAX(`scarcity_now`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(spot_30d)",
+                  "displayName": "Spot price, 30-day average",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }} COP/kWh"
+                },
+                "target": {
+                  "fieldName": "max(scarcity_now)",
+                  "displayName": "Scarcity price"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spot price, 30-day average"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "risk-now",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_risk_now",
+                  "fields": [
+                    {
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
+                    },
+                    {
+                      "name": "risk_level",
+                      "expression": "`risk_level`"
+                    },
+                    {
+                      "name": "risk_drivers",
+                      "expression": "`risk_drivers`"
+                    },
+                    {
+                      "name": "level_fraction",
+                      "expression": "`level_fraction`"
+                    },
+                    {
+                      "name": "level_percentile_for_day",
+                      "expression": "`level_percentile_for_day`"
+                    },
+                    {
+                      "name": "inflow_ratio_30d",
+                      "expression": "`inflow_ratio_30d`"
+                    },
+                    {
+                      "name": "oni",
+                      "expression": "`oni`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "Risk level today",
+                "showDescription": true,
+                "description": "Transparent rules on storage, inflows, ENSO and prices; not an official XM or CREG indicator."
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "obs_date",
+                    "displayName": "Date"
+                  },
+                  {
+                    "fieldName": "risk_level",
+                    "displayName": "Risk level"
+                  },
+                  {
+                    "fieldName": "risk_drivers",
+                    "displayName": "Why"
+                  },
+                  {
+                    "fieldName": "level_fraction",
+                    "displayName": "Storage",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "level_percentile_for_day",
+                    "displayName": "Percentile for the date",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "inflow_ratio_30d",
+                    "displayName": "Inflows vs normal (30 d)",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "oni",
+                    "displayName": "ONI"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "level-history",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "weekly(obs_date)",
+                      "expression": "DATE_TRUNC(\"WEEK\", `obs_date`)"
+                    },
+                    {
+                      "name": "avg(level_fraction)",
+                      "expression": "AVG(`level_fraction`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "weekly(obs_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Week"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "avg(level_fraction)",
+                  "displayName": "Storage level",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "National reservoir storage since 2000"
+              },
+              "annotations": [
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "0.4",
+                      "dataType": "DOUBLE"
+                    },
+                    "label": {
+                      "value": "40%: high risk"
+                    },
+                    "color": {
+                      "value": "#E8853D"
+                    }
+                  }
+                },
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "0.3",
+                      "dataType": "DOUBLE"
+                    },
+                    "label": {
+                      "value": "30%: critical"
+                    },
+                    "color": {
+                      "value": "#C0392B"
+                    }
+                  }
+                },
+                {
+                  "type": "vertical-line",
+                  "encodings": {
+                    "x": {
+                      "dataValue": "2024-04-18T00:00:00.000",
+                      "dataType": "DATETIME"
+                    },
+                    "label": {
+                      "value": "Record low 28.6% (2024-04-18)"
+                    },
+                    "color": {
+                      "value": {
+                        "hex": "#C0392B"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "risk-by-year",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "yearly(obs_date)",
+                      "expression": "DATE_TRUNC(\"YEAR\", `obs_date`)"
+                    },
+                    {
+                      "name": "risk_level",
+                      "expression": "`risk_level`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "showTitle": true,
+                "title": "Days per risk level, by year"
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "yearly(obs_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Year"
+                },
+                "y": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Days"
+                },
+                "color": {
+                  "fieldName": "risk_level",
+                  "displayName": "Risk level",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Normal",
+                        "Elevated",
+                        "High",
+                        "Critical",
+                        "Not Rated"
+                      ]
+                    },
+                    "mappings": [
+                      {
+                        "value": "Normal",
+                        "color": "#7CC4A8"
+                      },
+                      {
+                        "value": "Elevated",
+                        "color": "#F2C14E"
+                      },
+                      {
+                        "value": "High",
+                        "color": "#E8853D"
+                      },
+                      {
+                        "value": "Critical",
+                        "color": "#C0392B"
+                      },
+                      {
+                        "value": "Not Rated",
+                        "color": "#BBBBBB"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "prices",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "monthly(obs_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
+                    },
+                    {
+                      "name": "avg(spot_price_avg_cop_kwh)",
+                      "expression": "AVG(`spot_price_avg_cop_kwh`)"
+                    },
+                    {
+                      "name": "avg(scarcity_price_cop_kwh)",
+                      "expression": "AVG(`scarcity_price_cop_kwh`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(obs_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "avg(spot_price_avg_cop_kwh)",
+                      "displayName": "Spot price (COP/kWh)"
+                    },
+                    {
+                      "fieldName": "avg(scarcity_price_cop_kwh)",
+                      "displayName": "Scarcity price (COP/kWh)"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spot price vs scarcity price (monthly average)",
+                "showDescription": true,
+                "description": "SIMEM, 2013 onward. On 2024-09-30 the shortage statute set a one-day price of 7,233 COP/kWh."
+              },
+              "annotations": [
+                {
+                  "type": "vertical-line",
+                  "encodings": {
+                    "x": {
+                      "dataValue": "2024-09-30T00:00:00.000",
+                      "dataType": "DATETIME"
+                    },
+                    "label": {
+                      "value": "Shortage statute"
+                    },
+                    "color": {
+                      "value": {
+                        "hex": "#C0392B"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 14,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "inflows",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "monthly(obs_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
+                    },
+                    {
+                      "name": "sum(inflow_gwh)",
+                      "expression": "SUM(`inflow_gwh`)"
+                    },
+                    {
+                      "name": "sum(inflow_hist_gwh)",
+                      "expression": "SUM(`inflow_hist_gwh`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(obs_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "sum(inflow_gwh)",
+                      "displayName": "Inflows"
+                    },
+                    {
+                      "fieldName": "sum(inflow_hist_gwh)",
+                      "displayName": "Historical mean"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Inflows vs historical mean (monthly total, GWh)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "oni",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "monthly(obs_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
+                    },
+                    {
+                      "name": "avg(oni)",
+                      "expression": "AVG(`oni`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(obs_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "avg(oni)",
+                  "displayName": "ONI (°C)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Oceanic Niño Index (ENSO)"
+              },
+              "annotations": [
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "0.5",
+                      "dataType": "DOUBLE"
+                    },
+                    "label": {
+                      "value": "El Niño"
+                    },
+                    "color": {
+                      "value": "#C0392B"
+                    }
+                  }
+                },
+                {
+                  "type": "horizontal-line",
+                  "encodings": {
+                    "y": {
+                      "dataValue": "-0.5",
+                      "dataType": "DOUBLE"
+                    },
+                    "label": {
+                      "value": "La Niña"
+                    },
+                    "color": {
+                      "value": "#0072B2"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 20,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "reservoirs",
+      "displayName": "Reservoirs",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "res-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Reservoirs\n",
+                "XM daily data for every reservoir since 2000. Reservoirs add up exactly to the national figures; a single reservoir can exceed 100% after heavy inflows.\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "res-level-now",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_reservoirs",
+                  "fields": [
+                    {
+                      "name": "reservoir_name",
+                      "expression": "`reservoir_name`"
+                    },
+                    {
+                      "name": "max(level_fraction)",
+                      "expression": "MAX(`level_fraction`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "frame": {
+                "showTitle": true,
+                "title": "Storage level by reservoir, latest day"
+              },
+              "encodings": {
+                "x": {
+                  "fieldName": "max(level_fraction)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Storage level",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "reservoir_name",
+                  "displayName": "Reservoir",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "value"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "region-level",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_regions",
+                  "fields": [
+                    {
+                      "name": "monthly(obs_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
+                    },
+                    {
+                      "name": "avg(level_fraction)",
+                      "expression": "AVG(`level_fraction`)"
+                    },
+                    {
+                      "name": "hydro_region",
+                      "expression": "`hydro_region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(obs_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fieldName": "avg(level_fraction)",
+                  "displayName": "Storage level",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "hydro_region",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Region"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Storage by hydrological region (monthly)"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "res-table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_reservoirs",
+                  "fields": [
+                    {
+                      "name": "reservoir_name",
+                      "expression": "`reservoir_name`"
+                    },
+                    {
+                      "name": "hydro_region",
+                      "expression": "`hydro_region`"
+                    },
+                    {
+                      "name": "as_of",
+                      "expression": "`as_of`"
+                    },
+                    {
+                      "name": "usable_gwh",
+                      "expression": "`usable_gwh`"
+                    },
+                    {
+                      "name": "capacity_gwh",
+                      "expression": "`capacity_gwh`"
+                    },
+                    {
+                      "name": "level_fraction",
+                      "expression": "`level_fraction`"
+                    },
+                    {
+                      "name": "level_year_ago",
+                      "expression": "`level_year_ago`"
+                    },
+                    {
+                      "name": "spill_30d_gwh",
+                      "expression": "`spill_30d_gwh`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "Reservoir detail, latest day"
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "reservoir_name",
+                    "displayName": "Reservoir"
+                  },
+                  {
+                    "fieldName": "hydro_region",
+                    "displayName": "Region"
+                  },
+                  {
+                    "fieldName": "as_of",
+                    "displayName": "Date"
+                  },
+                  {
+                    "fieldName": "usable_gwh",
+                    "displayName": "Usable (GWh)",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "capacity_gwh",
+                    "displayName": "Capacity (GWh)",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "level_fraction",
+                    "displayName": "Level",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    },
+                    "style": {
+                      "type": "basic",
+                      "rules": [
+                        {
+                          "condition": {
+                            "operand": {
+                              "type": "data-value",
+                              "value": "0.3"
+                            },
+                            "operator": "<"
+                          },
+                          "backgroundColor": {
+                            "hex": "#F4C7C0"
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "fieldName": "level_year_ago",
+                    "displayName": "Level a year ago",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "spill_30d_gwh",
+                    "displayName": "Spills, 30 days (GWh)",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "filters",
+      "displayName": "Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter-date",
+            "queries": [
+              {
+                "name": "filter-date_ds_daily",
+                "query": {
+                  "datasetName": "ds_daily",
+                  "fields": [
+                    {
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filter-date_ds_regions",
+                "query": {
+                  "datasetName": "ds_regions",
+                  "fields": [
+                    {
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "obs_date",
+                    "queryName": "filter-date_ds_daily"
+                  },
+                  {
+                    "fieldName": "obs_date",
+                    "queryName": "filter-date_ds_regions"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Period"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter-region",
+            "queries": [
+              {
+                "name": "filter-region_ds_regions",
+                "query": {
+                  "datasetName": "ds_regions",
+                  "fields": [
+                    {
+                      "name": "hydro_region",
+                      "expression": "`hydro_region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "filter-region_ds_reservoirs",
+                "query": {
+                  "datasetName": "ds_reservoirs",
+                  "fields": [
+                    {
+                      "name": "hydro_region",
+                      "expression": "`hydro_region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "hydro_region",
+                    "queryName": "filter-region_ds_regions"
+                  },
+                  {
+                    "fieldName": "hydro_region",
+                    "queryName": "filter-region_ds_reservoirs"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Hydrological region"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#FAFAF8",
+        "dark": "#1F272D"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#11171C"
+      },
+      "fontColor": {
+        "light": "#1B2733",
+        "dark": "#E8ECF0"
+      },
+      "selectionColor": {
+        "light": "#2272B4",
+        "dark": "#8ACAFF"
+      },
+      "visualizationColors": [
+        "#0072B2",
+        "#E69F00",
+        "#009E73",
+        "#CC79A7",
+        "#56B4E9",
+        "#D55E00",
+        "#7A7A7A"
+      ],
+      "widgetHeaderAlignment": "LEFT"
+    }
+  }
+}
