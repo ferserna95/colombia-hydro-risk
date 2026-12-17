@@ -9,9 +9,9 @@ and a backfill of 27 years has to be resumable.
 
 ## Decision
 - Each request covers one calendar-month window and lands as one file with a deterministic key, e.g.
-  `xm/{metric}/{entity}/{YYYY}/{start}_{end}.json`.
+  `xm/{metric}/{entity}/{YYYY}/{YYYY-MM}.json`; the request inside always starts on the 1st of the month.
 - The file is an envelope: the untouched response plus source, request, unit, item count and `extracted_at`.
-- Writes are atomic and overwrite the same key, so re-running a window is idempotent. `--skip-existing` resumes a backfill.
+- Writes are atomic and overwrite the same key, so re-running a month (including the daily run) is idempotent. `--skip-existing` resumes a backfill.
 - Silver keeps the latest extraction per business key (`extracted_at` desc), so a re-download of a revised month wins.
 
 ## Consequences

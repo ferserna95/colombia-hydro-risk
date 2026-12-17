@@ -152,3 +152,36 @@ def test_cli_exit_codes(tmp_path, capsys):
     assert qc.main([str(tmp_path), "--config", str(cfg), "--as-of", "2026-12-15"]) == 0
     assert qc.main([str(tmp_path), "--config", str(cfg), "--as-of", "2026-12-31"]) == 1
     assert "0/1 contracts hold" in capsys.readouterr().out
+
+
+def test_truncated_gzip_is_reported_not_raised(tmp_path):
+    bad = tmp_path / "ideam/precipitacion/2026/12/2026-12-14.csv.gz"
+    bad.parent.mkdir(parents=True)
+    bad.write_bytes(gzip.compress(b"codigoestacion,fechaobservacion,valorobservado\n" * 50)[:-20])
+    c = contract(
+        format="ideam_csv",
+        paths=("ideam/precipitacion",),
+        date_field="fechaobservacion",
+        required=("fechaobservacion",),
+        ranges={},
+    )
+    report = qc.check(c, tmp_path, AS_OF)
+    assert any("unreadable" in b for b in report.breaches)
+
+
+@pytest.mark.parametrize(
+    "extra, message",
+    [
+        ('paths="xm/A"', "'paths' must be a list of strings"),
+        ('paths=["x"]\nranges = 3', "'ranges' must be a table"),
+        ('paths=["x"]\nranges = { V = { min = "0" } }', "must be numeric"),
+    ],
+)
+def test_config_types_are_validated(tmp_path, extra, message):
+    cfg = tmp_path / "c.toml"
+    cfg.write_text(
+        f'[[contract]]\nname="a"\nformat="simem"\n{extra}\ndate_field="D"\nrequired=["D"]\nfreshness_days=1\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(qc.ContractError, match=message):
+        qc.load_contracts(cfg)

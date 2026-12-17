@@ -1,6 +1,7 @@
+import http.client as http_client
 import json
 import urllib.error
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -71,7 +72,7 @@ def test_extract_writes_one_enveloped_file_per_window(tmp_path):
         transport=fake,
     )
     assert stats.files == 2 and stats.items == 41
-    doc = json.loads((tmp_path / "xm/PorcVoluUtilDiar/Sistema/2024/2024-02-01_2024-02-10.json").read_text())
+    doc = json.loads((tmp_path / "xm/PorcVoluUtilDiar/Sistema/2024/2024-02.json").read_text())
     assert doc["request"] == {
         "MetricId": "PorcVoluUtilDiar",
         "StartDate": "2024-02-01",
@@ -80,6 +81,30 @@ def test_extract_writes_one_enveloped_file_per_window(tmp_path):
     }
     assert doc["item_count"] == 10 and doc["extracted_at"] == FIXED_NOW.isoformat()
     assert doc["response"]["Items"][0]["Date"] == "2024-02-01"
+
+
+def test_daily_runs_overwrite_the_month_file_instead_of_adding_new_ones(tmp_path):
+    metric = xm.Metric("AporEner", "Sistema")
+    sink = sinks.LocalSink(tmp_path)
+    for end in (date(2024, 3, 14), date(2024, 3, 15), date(2024, 3, 16)):
+        xm.extract([metric], [], sink, end - timedelta(days=9), end, transport=FakeXM())
+    files = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*.json"))
+    assert files == ["xm/AporEner/Sistema/2024/2024-03.json"]
+    doc = json.loads((tmp_path / files[0]).read_text())
+    assert doc["request"]["StartDate"] == "2024-03-01" and doc["request"]["EndDate"] == "2024-03-16"
+
+
+def test_http_retries_a_body_cut_mid_read():
+    calls = []
+
+    def flaky(method, url, body, headers):
+        calls.append(url)
+        if len(calls) == 1:
+            raise http_client.IncompleteRead(b"partial")
+        return b"{}"
+
+    assert http.request("GET", "https://x", transport=flaky, sleep=lambda s: None) == b"{}"
+    assert len(calls) == 2
 
 
 def test_skip_existing_resumes_a_backfill_without_calling_the_api_again(tmp_path):

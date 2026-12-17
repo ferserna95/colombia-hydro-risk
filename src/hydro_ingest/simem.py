@@ -58,14 +58,17 @@ def url(dataset: Dataset, start: date, end: date) -> str:
 def fetch(dataset: Dataset, start: date, end: date, **http_kwargs) -> dict:
     """Return the ``result`` block. SIMEM reports range errors in the body with HTTP 200."""
     body = http.get_json(url(dataset, start, end), **http_kwargs)
-    result = body.get("result") if isinstance(body, dict) else None
+    if not isinstance(body, dict):
+        raise SimemError(f"SIMEM {dataset.dataset_id} {start}..{end}: unexpected body {str(body)[:300]}")
+    result = body.get("result")
     if not body.get("success") or not isinstance(result, dict) or not isinstance(result.get("records"), list):
         raise SimemError(f"SIMEM {dataset.dataset_id} {start}..{end}: {str(body)[:300]}")
     return result
 
 
-def raw_key(dataset: Dataset, start: date, end: date) -> str:
-    return f"{SOURCE}/{dataset.name}/{start:%Y}/{start.isoformat()}_{end.isoformat()}.json"
+def raw_key(dataset: Dataset, month: date) -> str:
+    """One file per calendar month, so every rerun of a month overwrites the same key."""
+    return f"{SOURCE}/{dataset.name}/{month:%Y}/{month:%Y-%m}.json"
 
 
 @dataclass
@@ -87,8 +90,8 @@ def extract(
 ) -> RunStats:
     stats = RunStats()
     for ds in datasets:
-        for w_start, w_end in windows(max(start, HISTORY_START), end):
-            key = raw_key(ds, w_start, w_end)
+        for w_start, w_end in windows(max(start, HISTORY_START).replace(day=1), end):
+            key = raw_key(ds, w_start)
             if skip_existing and sink.exists(key):
                 stats.skipped += 1
                 continue

@@ -1,6 +1,6 @@
 """Where raw files land: local disk for development, a Unity Catalog volume in production.
 
-Every key is relative, e.g. ``xm/PorcVoluUtilDiar/Embalse/2024-01-01_2024-01-31.json``.
+Every key is relative, e.g. ``xm/PorcVoluUtilDiar/Embalse/2024/2024-01.json``.
 Writing the same key again overwrites it, so a rerun of any window is safe.
 """
 

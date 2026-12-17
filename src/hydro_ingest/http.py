@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import ssl
@@ -60,7 +61,8 @@ def request(
             if exc.code < 500 and exc.code != 429:
                 raise HttpError(f"{method} {url} -> HTTP {exc.code}") from exc
             last = exc
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+        # HTTPException covers IncompleteRead: the connection dropped while reading the body.
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, ssl.SSLError) as exc:
             last = exc
         wait = min(2**attempt, 60)
         LOG.warning("Attempt %s/%s failed for %s (%s); retrying in %ss", attempt, attempts, url, last, wait)

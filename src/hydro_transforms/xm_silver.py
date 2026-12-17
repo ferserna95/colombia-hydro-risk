@@ -103,8 +103,13 @@ EXPECTATIONS = {
         "valid_value": "value IS NOT NULL",
     },
     "warn": {
-        "fraction_in_range": "unit <> 'fraction' OR value BETWEEN 0 AND 1.05",
-        "non_negative_energy": "unit NOT IN ('kWh', 'm3/s', 'Mm3') OR value >= 0",
+        # Same bounds as config/contracts.toml: the system total stays within 0-105%, while a single
+        # reservoir can store above its maximum operating level or fall below its technical minimum.
+        "fraction_in_range": "unit <> 'fraction' OR value BETWEEN "
+        "CASE WHEN entity_type = 'Sistema' THEN 0 ELSE -0.5 END AND "
+        "CASE WHEN entity_type = 'Sistema' THEN 1.05 ELSE 1.6 END",
+        "non_negative_energy": "unit NOT IN ('kWh', 'm3/s', 'Mm3') OR value >= 0 "
+        "OR (metric_id = 'VoluUtilDiarEner' AND entity_type = 'Embalse' AND value >= -5e6)",
     },
 }
 

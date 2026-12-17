@@ -57,8 +57,9 @@ def windows(start: date, end: date, size: int = MAX_DAYS_PER_CALL) -> Iterator[t
         cursor = stop + timedelta(days=1)
 
 
-def raw_key(metric: Metric, start: date, end: date) -> str:
-    return f"{SOURCE}/{metric.metric_id}/{metric.entity}/{start:%Y}/{start.isoformat()}_{end.isoformat()}.json"
+def raw_key(metric: Metric, month: date) -> str:
+    """One file per calendar month, so every rerun of a month overwrites the same key."""
+    return f"{SOURCE}/{metric.metric_id}/{metric.entity}/{month:%Y}/{month:%Y-%m}.json"
 
 
 def envelope(metric: Metric, request: dict, response: dict, extracted_at: datetime) -> bytes:
@@ -120,8 +121,9 @@ def extract(
         sink.put(f"{SOURCE}/{metric.metric_id}/{today.isoformat()}.json", envelope(metric, request, response, now()))
         stats.files += 1
     for metric in metrics:
-        for w_start, w_end in windows(start, end):
-            key = raw_key(metric, w_start, w_end)
+        # Start at the first of the month: the file then always holds the whole month up to ``end``.
+        for w_start, w_end in windows(start.replace(day=1), end):
+            key = raw_key(metric, w_start)
             if skip_existing and sink.exists(key):
                 stats.skipped += 1
                 continue

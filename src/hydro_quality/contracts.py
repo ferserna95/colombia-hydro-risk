@@ -108,6 +108,14 @@ def load_contracts(path: Path = DEFAULT_CONFIG) -> list[Contract]:
         for key in ("name", "format", "paths", "date_field", "required", "freshness_days"):
             if key not in entry:
                 raise ContractError(f"{where}: missing '{key}'")
+        for key in ("name", "format", "date_field"):
+            if not isinstance(entry[key], str):
+                raise ContractError(f"{where}: '{key}' must be a string")
+        for key in ("paths", "required"):
+            if not isinstance(entry[key], list) or not all(isinstance(v, str) for v in entry[key]):
+                raise ContractError(f"{where}: '{key}' must be a list of strings")
+        if not isinstance(entry.get("ranges", {}), dict):
+            raise ContractError(f"{where}: 'ranges' must be a table")
         if entry["format"] not in SUFFIX:
             raise ContractError(f"{where}: unknown format '{entry['format']}'")
         if entry["name"] in names:
@@ -118,8 +126,10 @@ def load_contracts(path: Path = DEFAULT_CONFIG) -> list[Contract]:
             raise ContractError(f"{where}: date_field must be listed in 'required'")
         ranges = {}
         for fld, bounds in entry.get("ranges", {}).items():
-            if not set(bounds) <= {"min", "max"} or not bounds:
+            if not isinstance(bounds, dict) or not bounds or not set(bounds) <= {"min", "max"}:
                 raise ContractError(f"{where}: range for '{fld}' needs min and/or max")
+            if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in bounds.values()):
+                raise ContractError(f"{where}: range for '{fld}' must be numeric")
             if "min" in bounds and "max" in bounds and bounds["min"] > bounds["max"]:
                 raise ContractError(f"{where}: range for '{fld}' has min > max")
             ranges[fld] = Range(bounds.get("min"), bounds.get("max"))
@@ -197,7 +207,7 @@ def check(contract: Contract, root: Path, as_of: date, recent: int | None = 3) -
             pr.files += 1
             try:
                 records = list(read_records(contract.format, file))
-            except (KeyError, TypeError, ValueError, OSError) as exc:
+            except (KeyError, TypeError, AttributeError, ValueError, OSError, EOFError, csv.Error) as exc:
                 report.breaches.append(f"{file.relative_to(root).as_posix()}: unreadable ({exc})")
                 continue
             for rec in records:

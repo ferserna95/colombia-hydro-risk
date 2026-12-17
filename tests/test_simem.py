@@ -32,7 +32,7 @@ def test_requests_stay_within_one_calendar_month(tmp_path):
     stats = simem.extract([RES], sinks.LocalSink(tmp_path), date(2024, 3, 15), date(2024, 5, 2), transport=fake)
     assert stats.files == 3
     assert [(params(u)["startdate"], params(u)["enddate"]) for u in fake.urls] == [
-        ("2024-03-15", "2024-03-31"),
+        ("2024-03-01", "2024-03-31"),  # widened to the whole month: one file per month
         ("2024-04-01", "2024-04-30"),
         ("2024-05-01", "2024-05-02"),
     ]
@@ -48,7 +48,7 @@ def test_raw_file_keeps_the_response_and_request(tmp_path):
         now=lambda: datetime(2026, 12, 15, tzinfo=UTC),
         transport=FakeSimem(),
     )
-    doc = json.loads((tmp_path / "simem/reservas_hidraulicas/2024/2024-04-01_2024-04-30.json").read_text())
+    doc = json.loads((tmp_path / "simem/reservas_hidraulicas/2024/2024-04.json").read_text())
     assert doc["dataset_id"] == "c51127" and doc["record_count"] == 1
     assert doc["request"] == {"startdate": "2024-04-01", "enddate": "2024-04-30"}
     assert doc["result"]["records"][0]["CodigoEmbalse"] == "PORCE2"
