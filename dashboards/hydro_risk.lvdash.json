@@ -45,11 +45,18 @@
       "name": "ds_risk_now",
       "displayName": "Latest risk level",
       "queryLines": [
-        "SELECT obs_date, initcap(risk_level) AS risk_level, risk_drivers, level_fraction, level_percentile_for_day,\n",
-        "       inflow_ratio_30d, oni\n",
-        "FROM fct_hydro_risk_daily\n",
-        "ORDER BY obs_date DESC\n",
-        "LIMIT 1\n"
+        "WITH latest AS (SELECT max(obs_date) AS as_of FROM fct_hydro_risk_daily),\n",
+        "prices AS (\n",
+        "  SELECT max_by(s.scarcity_price_cop_kwh, s.obs_date) AS scarcity_price_cop_kwh\n",
+        "  FROM fct_system_daily AS s WHERE s.scarcity_price_cop_kwh IS NOT NULL\n",
+        ")\n",
+        "SELECT r.obs_date, initcap(r.risk_level) AS risk_level, r.risk_drivers, r.level_fraction,\n",
+        "       y.level_fraction AS level_year_ago, r.level_percentile_for_day, r.inflow_ratio_30d, r.oni,\n",
+        "       p.scarcity_price_cop_kwh\n",
+        "FROM fct_hydro_risk_daily AS r\n",
+        "JOIN latest AS l ON r.obs_date = l.as_of\n",
+        "LEFT JOIN fct_system_daily AS y ON y.obs_date = add_months(l.as_of, -12)\n",
+        "CROSS JOIN prices AS p\n"
       ]
     },
     {
@@ -115,10 +122,6 @@
                     {
                       "name": "max(level_now)",
                       "expression": "MAX(`level_now`)"
-                    },
-                    {
-                      "name": "max(level_year_ago)",
-                      "expression": "MAX(`level_year_ago`)"
                     }
                   ],
                   "disaggregated": false
@@ -131,23 +134,21 @@
               "encodings": {
                 "value": {
                   "fieldName": "max(level_now)",
-                  "displayName": "National storage level",
+                  "displayName": "National storage (% of capacity)",
                   "format": {
                     "type": "number-percent",
                     "decimalPlaces": {
-                      "type": "max",
+                      "type": "exact",
                       "places": 1
                     }
                   }
-                },
-                "target": {
-                  "fieldName": "max(level_year_ago)",
-                  "displayName": "Same day last year"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "National storage level"
+                "title": "National storage (% of capacity)",
+                "showDescription": true,
+                "description": "Useful energy stored in all SIN reservoirs over their useful capacity, latest day."
               }
             }
           },
@@ -182,20 +183,21 @@
               "encodings": {
                 "value": {
                   "fieldName": "max(inflow_ratio_now)",
-                  "displayName": "Inflows, last 30 days",
+                  "displayName": "Inflows, last 30 days (% of normal)",
                   "format": {
                     "type": "number-percent",
                     "decimalPlaces": {
-                      "type": "max",
-                      "places": 0
+                      "type": "exact",
+                      "places": 1
                     }
-                  },
-                  "formatTemplate": "{{ @formatted }} of normal"
+                  }
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Inflows, last 30 days"
+                "title": "Inflows, last 30 days (% of normal)",
+                "showDescription": true,
+                "description": "Energy inflows over XM's historical mean for the same days."
               }
             }
           },
@@ -230,22 +232,21 @@
               "encodings": {
                 "value": {
                   "fieldName": "max(oni_now)",
-                  "displayName": "Oceanic Niño Index",
+                  "displayName": "Oceanic Niño Index (°C anomaly)",
                   "format": {
-                    "type": "number-plain",
+                    "type": "number",
                     "decimalPlaces": {
                       "type": "exact",
-                      "places": 2
+                      "places": 1
                     }
-                  },
-                  "formatTemplate": "{{ @formatted }} °C"
+                  }
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Oceanic Niño Index",
+                "title": "Oceanic Niño Index (°C anomaly)",
                 "showDescription": true,
-                "description": "Latest NOAA season. +0.5 or more is El Niño."
+                "description": "Latest NOAA season. +0.5 or more is El Niño, -0.5 or less La Niña."
               }
             }
           },
@@ -268,10 +269,6 @@
                     {
                       "name": "max(spot_30d)",
                       "expression": "MAX(`spot_30d`)"
-                    },
-                    {
-                      "name": "max(scarcity_now)",
-                      "expression": "MAX(`scarcity_now`)"
                     }
                   ],
                   "disaggregated": false
@@ -284,24 +281,21 @@
               "encodings": {
                 "value": {
                   "fieldName": "max(spot_30d)",
-                  "displayName": "Spot price, 30-day average",
+                  "displayName": "Spot price, 30-day average (COP/kWh)",
                   "format": {
-                    "type": "number-plain",
+                    "type": "number",
                     "decimalPlaces": {
-                      "type": "max",
+                      "type": "exact",
                       "places": 0
                     }
-                  },
-                  "formatTemplate": "{{ @formatted }} COP/kWh"
-                },
-                "target": {
-                  "fieldName": "max(scarcity_now)",
-                  "displayName": "Scarcity price"
+                  }
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Spot price, 30-day average"
+                "title": "Spot price, 30-day average (COP/kWh)",
+                "showDescription": true,
+                "description": "National spot price, final settlement. Scarcity price in the table below."
               }
             }
           },
@@ -338,6 +332,10 @@
                       "expression": "`level_fraction`"
                     },
                     {
+                      "name": "level_year_ago",
+                      "expression": "`level_year_ago`"
+                    },
+                    {
                       "name": "level_percentile_for_day",
                       "expression": "`level_percentile_for_day`"
                     },
@@ -348,6 +346,10 @@
                     {
                       "name": "oni",
                       "expression": "`oni`"
+                    },
+                    {
+                      "name": "scarcity_price_cop_kwh",
+                      "expression": "`scarcity_price_cop_kwh`"
                     }
                   ],
                   "disaggregated": true
@@ -383,19 +385,30 @@
                     "format": {
                       "type": "number-percent",
                       "decimalPlaces": {
-                        "type": "max",
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "level_year_ago",
+                    "displayName": "Storage a year ago",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "exact",
                         "places": 1
                       }
                     }
                   },
                   {
                     "fieldName": "level_percentile_for_day",
-                    "displayName": "Percentile for the date",
+                    "displayName": "Rank vs earlier years (same date)",
                     "format": {
                       "type": "number-percent",
                       "decimalPlaces": {
-                        "type": "max",
-                        "places": 0
+                        "type": "exact",
+                        "places": 1
                       }
                     }
                   },
@@ -405,14 +418,32 @@
                     "format": {
                       "type": "number-percent",
                       "decimalPlaces": {
-                        "type": "max",
-                        "places": 0
+                        "type": "exact",
+                        "places": 1
                       }
                     }
                   },
                   {
                     "fieldName": "oni",
-                    "displayName": "ONI"
+                    "displayName": "ONI (°C)",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "scarcity_price_cop_kwh",
+                    "displayName": "Scarcity price (COP/kWh)",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
                   }
                 ]
               }
