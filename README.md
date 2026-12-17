@@ -1,0 +1,78 @@
+# colombia-hydro-risk
+
+[![CI](https://github.com/ferserna95/colombia-hydro-risk/actions/workflows/ci.yml/badge.svg)](https://github.com/ferserna95/colombia-hydro-risk/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-blue)
+![Databricks Free Edition](https://img.shields.io/badge/Databricks-Free%20Edition-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+A lakehouse on the hydrological risk of Colombia's power system, built from public data only.
+About two thirds of Colombia's electricity is hydro; when reservoirs run low during El Niño, prices spike and
+rationing becomes possible. This project measures that risk every day.
+
+## What the data already shows
+- On **18 April 2024** the national reservoir level fell to **28.6%**, the lowest since at least 2000.
+  The next lowest years were 2020 (32%), 2013 (38%) and 2016 (39%), all El Niño or drought years.
+- In December 2026 reservoirs are at 74%, while NOAA's Oceanic Niño Index reads **+2.73**, above the
+  2023-24 peak: a strong El Niño is under way.
+- On 30 April 2024 Porce II held 51.9 GWh of usable energy against a 56.0 GWh operating minimum.
+
+## Sources
+| Source | Data | Since |
+|--------|------|-------|
+| [XM](https://www.xm.com.co/) API | Reservoir level, inflows, spills, demand (15 daily metrics) | 2000 |
+| [SIMEM](https://www.simem.co/) | Operating minimums, hourly spot price, scarcity price | 2013 |
+| [IDEAM](https://www.datos.gov.co/) (CC BY-SA 4.0) | Rain and river level per station | 2001-2003 |
+| [NOAA CPC](https://www.cpc.ncep.noaa.gov/) | Oceanic Niño Index | 1950 |
+
+The full backfill is about 3.6 million records (480 MB raw), checked for completeness window by window.
+
+## Architecture
+```
+GitHub Actions (Python)  ──PUT Files API──>  Unity Catalog volume (raw envelopes)
+                                                   │ Auto Loader
+                                                   v
+                                Bronze ─> Silver (Lakeflow + expectations) ─> Gold (dbt)
+                                                   │
+                                      AI/BI dashboard · Genie · MLflow forecast
+```
+Everything runs on Databricks Free Edition and GitHub Actions at $0. The reasons behind each choice are in
+the [architecture decision records](docs/adr/README.md).
+
+## Quality
+- **Data contracts** ([config/contracts.toml](config/contracts.toml)): required fields, physical value ranges and
+  freshness per source. `python -m hydro_quality.contracts ./data/raw` fails when a source changes shape or goes stale.
+- **Silver expectations**: rows that cannot be read are dropped; suspicious rows are kept and flagged.
+- **Pre-commit**: ruff, mypy, secret detection and commit-message checks, locally and in CI.
+- **Tests**: pytest, including PySpark transforms on a local Spark session.
+
+## Quickstart
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pre-commit install
+
+# Last 10 days of every XM metric to local disk
+python -m hydro_ingest.cli xm --sink ./data/raw
+# Full SIMEM history, resumable
+python -m hydro_ingest.cli simem --start 2013-01-01 --sink ./data/raw --skip-existing
+# Completeness and contracts
+python scripts/check_backfill.py ./data/raw
+python -m hydro_quality.contracts ./data/raw
+
+pytest -q   # needs Java 17 for the Spark tests
+```
+Set `--sink /Volumes/<catalog>/<schema>/<volume>` with `DATABRICKS_HOST` and `DATABRICKS_TOKEN` to land files
+in Databricks instead.
+
+## Project layout
+```
+src/hydro_ingest/      extractors: xm, simem, ideam, noaa; HTTP retries; local and volume sinks
+src/hydro_transforms/  Silver transforms (PySpark)
+src/hydro_quality/     data contracts
+config/                XM metric catalogue, data contracts
+scripts/               backfill completeness check
+docs/adr/              architecture decision records
+```
+
+## License
+Code: [MIT](LICENSE). Data belongs to its publishers; IDEAM data is CC BY-SA 4.0.
