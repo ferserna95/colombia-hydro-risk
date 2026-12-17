@@ -1,0 +1,48 @@
+# Install once:  pre-commit install
+# Run by hand:   pre-commit run --all-files
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.14.1
+    hooks:
+      - id: mypy
+        files: ^src/
+        args: ["--ignore-missing-imports"]
+
+  - repo: local
+    hooks:
+      # The author is the only contributor: no co-author trailers.
+      - id: sole-author-message
+        name: commit message has no co-author trailer
+        language: pygrep
+        entry: '(?i)co-authored-by'
+        stages: [commit-msg]
+      - id: sole-author-files
+        name: files have no co-author trailer
+        language: pygrep
+        entry: '(?i)co-authored-by'
+        exclude: ^\.pre-commit-config\.yaml$
+      - id: no-databricks-token
+        name: no Databricks personal access token in files
+        language: pygrep
+        entry: "dapi[0-9a-f]{32}"

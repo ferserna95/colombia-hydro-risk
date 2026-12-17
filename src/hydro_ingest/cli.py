@@ -79,15 +79,29 @@ def main(argv: list[str] | None = None) -> int:
     start = args.start or end - timedelta(days=args.lookback_days - 1)
     if args.source == "ideam":
         zones = [z.strip() for z in args.zones.split(",")] if args.zones else None
-        stats = ideam.extract(args.datasets.split(","), sink, start, end, zones=zones, skip_existing=args.skip_existing)
-        logging.info("IDEAM %s..%s: %s files, %s skipped, %s rows", start, end, stats.files, stats.skipped, stats.rows)
+        ideam_stats = ideam.extract(
+            args.datasets.split(","), sink, start, end, zones=zones, skip_existing=args.skip_existing
+        )
+        logging.info(
+            "IDEAM %s..%s: %s files, %s skipped, %s rows",
+            start,
+            end,
+            ideam_stats.files,
+            ideam_stats.skipped,
+            ideam_stats.rows,
+        )
         return 0
 
     if args.source == "simem":
         chosen = [simem.BY_NAME[n] for n in args.datasets.split(",")]
-        stats = simem.extract(chosen, sink, start, end, skip_existing=args.skip_existing)
+        simem_stats = simem.extract(chosen, sink, start, end, skip_existing=args.skip_existing)
         logging.info(
-            "SIMEM %s..%s: %s files, %s skipped, %s records", start, end, stats.files, stats.skipped, stats.records
+            "SIMEM %s..%s: %s files, %s skipped, %s records",
+            start,
+            end,
+            simem_stats.files,
+            simem_stats.skipped,
+            simem_stats.records,
         )
         return 0
 
