@@ -369,7 +369,7 @@
               },
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}}, \"layer\": [{\"mark\": {\"type\": \"rect\", \"cornerRadius\": 12}, \"encoding\": {\"x\": {\"value\": 0}, \"x2\": {\"value\": 210}, \"y\": {\"value\": 8}, \"y2\": {\"value\": 112}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#7CC4A8\", \"#F2C14E\", \"#E8853D\", \"#C0392B\", \"#BBBBBB\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 13, \"fontWeight\": 600, \"align\": \"center\", \"baseline\": \"middle\", \"opacity\": 0.85}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 36}, \"text\": {\"value\": \"RISK TODAY\"}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#1B2733\", \"#1B2733\", \"#FFFFFF\", \"#FFFFFF\", \"#1B2733\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"align\": \"center\", \"baseline\": \"middle\"}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 74}, \"text\": {\"field\": \"risk_label\"}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#1B2733\", \"#1B2733\", \"#FFFFFF\", \"#FFFFFF\", \"#1B2733\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 20, \"fontWeight\": 600, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#1B2733\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 36}, \"text\": {\"field\": \"drivers_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 14, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#4A5560\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 68}, \"text\": {\"field\": \"context_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 12, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#7A848D\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 96}, \"text\": {\"value\": \"Transparent rules on storage, inflows, ENSO and prices; not an official XM or CREG indicator.\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}}, \"layer\": [{\"mark\": {\"type\": \"rect\", \"cornerRadius\": 12}, \"encoding\": {\"x\": {\"value\": 0}, \"x2\": {\"value\": 210}, \"y\": {\"value\": 8}, \"y2\": {\"value\": 112}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#FBE3CB\", \"#F6B67A\", \"#E57B33\", \"#A63A0E\", \"#D9D9D9\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 13, \"fontWeight\": 600, \"align\": \"center\", \"baseline\": \"middle\", \"opacity\": 0.85}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 36}, \"text\": {\"value\": \"RISK TODAY\"}, \"color\": {\"condition\": {\"test\": \"datum.risk_level == 'Critical'\", \"value\": \"#FFFFFF\"}, \"value\": \"#1B2733\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"align\": \"center\", \"baseline\": \"middle\"}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 74}, \"text\": {\"field\": \"risk_label\"}, \"color\": {\"condition\": {\"test\": \"datum.risk_level == 'Critical'\", \"value\": \"#FFFFFF\"}, \"value\": \"#1B2733\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 20, \"fontWeight\": 600, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#1B2733\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 36}, \"text\": {\"field\": \"drivers_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 14, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#4A5560\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 68}, \"text\": {\"field\": \"context_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 12, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#7A848D\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 96}, \"text\": {\"value\": \"Transparent rules on storage, inflows, ENSO and prices; not an official XM or CREG indicator.\"}}}]}"
               },
               "frame": {
                 "showTitle": false
@@ -393,97 +393,42 @@
                   "datasetName": "ds_daily",
                   "fields": [
                     {
-                      "name": "weekly(obs_date)",
-                      "expression": "DATE_TRUNC(\"WEEK\", `obs_date`)"
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
                     },
                     {
-                      "name": "avg(level_fraction)",
-                      "expression": "AVG(`level_fraction`)"
+                      "name": "level_fraction",
+                      "expression": "`level_fraction`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "line",
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
               "encodings": {
-                "x": {
-                  "fieldName": "weekly(obs_date)",
-                  "scale": {
-                    "type": "temporal"
+                "fields": [
+                  {
+                    "fieldName": "obs_date"
                   },
-                  "displayName": "Week"
-                },
-                "y": {
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "fieldName": "avg(level_fraction)",
-                  "displayName": "Storage level",
-                  "format": {
-                    "type": "number-percent",
-                    "decimalPlaces": {
-                      "type": "max",
-                      "places": 0
-                    }
+                  {
+                    "fieldName": "level_fraction"
                   }
-                }
+                ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"labelColor\": \"#5F6B76\", \"titleColor\": \"#5F6B76\", \"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#1B2733\"}}, \"layer\": [{\"mark\": {\"type\": \"line\", \"color\": \"#0072B2\", \"strokeWidth\": 1.2}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"tooltip\": [{\"field\": \"obs_date\", \"type\": \"temporal\", \"title\": \"Date\", \"format\": \"%b %d, %Y\"}, {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"title\": \"Storage\", \"format\": \".1%\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#E57B33\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.4}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#E57B33\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.4}, \"text\": {\"value\": \"40%: high risk\"}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#A63A0E\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.3}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.3}, \"text\": {\"value\": \"30%: critical\"}}}, {\"transform\": [{\"joinaggregate\": [{\"op\": \"min\", \"field\": \"level_fraction\", \"as\": \"_min\"}]}, {\"filter\": \"datum.level_fraction == datum._min\"}, {\"calculate\": \"'Lowest: ' + format(datum.level_fraction, '.1%') + ' on ' + timeFormat(toDate(datum.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"point\", \"filled\": true, \"size\": 60, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}}}, {\"transform\": [{\"joinaggregate\": [{\"op\": \"min\", \"field\": \"level_fraction\", \"as\": \"_min\"}]}, {\"filter\": \"datum.level_fraction == datum._min\"}, {\"calculate\": \"'Lowest: ' + format(datum.level_fraction, '.1%') + ' on ' + timeFormat(toDate(datum.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"top\", \"dx\": -6, \"dy\": 6, \"fontSize\": 12, \"fontWeight\": 600, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"text\": {\"field\": \"_lbl\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
-                "title": "National reservoir storage since 2000"
-              },
-              "annotations": [
-                {
-                  "type": "horizontal-line",
-                  "encodings": {
-                    "y": {
-                      "dataValue": "0.4",
-                      "dataType": "DOUBLE"
-                    },
-                    "label": {
-                      "value": "40%: high risk"
-                    },
-                    "color": {
-                      "value": "#E8853D"
-                    }
-                  }
-                },
-                {
-                  "type": "horizontal-line",
-                  "encodings": {
-                    "y": {
-                      "dataValue": "0.3",
-                      "dataType": "DOUBLE"
-                    },
-                    "label": {
-                      "value": "30%: critical"
-                    },
-                    "color": {
-                      "value": "#C0392B"
-                    }
-                  }
-                },
-                {
-                  "type": "vertical-line",
-                  "encodings": {
-                    "x": {
-                      "dataValue": "2024-04-18T00:00:00.000",
-                      "dataType": "DATETIME"
-                    },
-                    "label": {
-                      "value": "Record low 28.6% (2024-04-18)"
-                    },
-                    "color": {
-                      "value": {
-                        "hex": "#C0392B"
-                      }
-                    }
-                  }
-                }
-              ]
+                "title": "National reservoir storage, daily"
+              }
             }
           },
           "position": {
@@ -522,9 +467,14 @@
             "spec": {
               "version": 3,
               "widgetType": "bar",
+              "mark": {
+                "layout": "stack-100"
+              },
               "frame": {
                 "showTitle": true,
-                "title": "Days per risk level, by year"
+                "title": "Share of days per risk level, by year",
+                "showDescription": true,
+                "description": "Each bar is 100% of the days rated that year; 2026 runs to the latest data day."
               },
               "encodings": {
                 "x": {
@@ -539,7 +489,14 @@
                   "scale": {
                     "type": "quantitative"
                   },
-                  "displayName": "Days"
+                  "displayName": "Share of days",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 0
+                    }
+                  }
                 },
                 "color": {
                   "fieldName": "risk_level",
@@ -559,23 +516,23 @@
                     "mappings": [
                       {
                         "value": "Normal",
-                        "color": "#7CC4A8"
+                        "color": "#FBE3CB"
                       },
                       {
                         "value": "Elevated",
-                        "color": "#F2C14E"
+                        "color": "#F6B67A"
                       },
                       {
                         "value": "High",
-                        "color": "#E8853D"
+                        "color": "#E57B33"
                       },
                       {
                         "value": "Critical",
-                        "color": "#C0392B"
+                        "color": "#A63A0E"
                       },
                       {
                         "value": "Not Rated",
-                        "color": "#BBBBBB"
+                        "color": "#D9D9D9"
                       }
                     ]
                   }
@@ -600,74 +557,51 @@
                   "datasetName": "ds_daily",
                   "fields": [
                     {
-                      "name": "monthly(obs_date)",
-                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
                     },
                     {
-                      "name": "avg(spot_price_avg_cop_kwh)",
-                      "expression": "AVG(`spot_price_avg_cop_kwh`)"
+                      "name": "spot_price_avg_cop_kwh",
+                      "expression": "`spot_price_avg_cop_kwh`"
                     },
                     {
-                      "name": "avg(scarcity_price_cop_kwh)",
-                      "expression": "AVG(`scarcity_price_cop_kwh`)"
+                      "name": "scarcity_price_cop_kwh",
+                      "expression": "`scarcity_price_cop_kwh`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "line",
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
               "encodings": {
-                "x": {
-                  "fieldName": "monthly(obs_date)",
-                  "scale": {
-                    "type": "temporal"
+                "fields": [
+                  {
+                    "fieldName": "obs_date"
                   },
-                  "displayName": "Month"
-                },
-                "y": {
-                  "scale": {
-                    "type": "quantitative"
+                  {
+                    "fieldName": "spot_price_avg_cop_kwh"
                   },
-                  "fields": [
-                    {
-                      "fieldName": "avg(spot_price_avg_cop_kwh)",
-                      "displayName": "Spot price (COP/kWh)"
-                    },
-                    {
-                      "fieldName": "avg(scarcity_price_cop_kwh)",
-                      "displayName": "Scarcity price (COP/kWh)"
-                    }
-                  ]
-                }
+                  {
+                    "fieldName": "scarcity_price_cop_kwh"
+                  }
+                ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"labelColor\": \"#5F6B76\", \"titleColor\": \"#5F6B76\", \"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#1B2733\"}}, \"layer\": [{\"transform\": [{\"filter\": \"isValid(datum.spot_price_avg_cop_kwh)\"}, {\"timeunit\": \"yearmonth\", \"field\": \"obs_date\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"mean\", \"field\": \"spot_price_avg_cop_kwh\", \"as\": \"Spot price\"}, {\"op\": \"mean\", \"field\": \"scarcity_price_cop_kwh\", \"as\": \"Scarcity price\"}], \"groupby\": [\"month\"]}, {\"fold\": [\"Spot price\", \"Scarcity price\"], \"as\": [\"series\", \"cop_kwh\"]}], \"mark\": {\"type\": \"line\", \"strokeWidth\": 1.6}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"cop_kwh\", \"type\": \"quantitative\", \"axis\": {\"title\": \"COP/kWh\", \"format\": \",.0f\"}}, \"color\": {\"field\": \"series\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Spot price\", \"Scarcity price\"], \"range\": [\"#0072B2\", \"#D55E00\"]}}, \"strokeDash\": {\"field\": \"series\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Spot price\", \"Scarcity price\"], \"range\": [[1, 0], [5, 3]]}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\"}, {\"field\": \"series\", \"title\": \"Series\"}, {\"field\": \"cop_kwh\", \"type\": \"quantitative\", \"title\": \"COP/kWh\", \"format\": \",.0f\"}]}}, {\"transform\": [{\"filter\": \"isValid(datum.spot_price_avg_cop_kwh)\"}, {\"aggregate\": [{\"op\": \"argmax\", \"field\": \"spot_price_avg_cop_kwh\", \"as\": \"_mx\"}]}, {\"calculate\": \"'Highest day: ' + format(datum._mx.spot_price_avg_cop_kwh, ',.0f') + ' COP/kWh on ' + timeFormat(toDate(datum._mx.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"fontSize\": 12, \"color\": \"#1B2733\"}, \"encoding\": {\"x\": {\"value\": 6}, \"y\": {\"value\": 24}, \"text\": {\"field\": \"_lbl\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
-                "title": "Spot price vs scarcity price (monthly average)",
+                "title": "Spot price vs scarcity price, monthly average",
                 "showDescription": true,
-                "description": "SIMEM, 2013 onward. On 2024-09-30 the shortage statute set a one-day price of 7,233 COP/kWh."
-              },
-              "annotations": [
-                {
-                  "type": "vertical-line",
-                  "encodings": {
-                    "x": {
-                      "dataValue": "2024-09-30T00:00:00.000",
-                      "dataType": "DATETIME"
-                    },
-                    "label": {
-                      "value": "Shortage statute"
-                    },
-                    "color": {
-                      "value": {
-                        "hex": "#C0392B"
-                      }
-                    }
-                  }
-                }
-              ]
+                "description": "SIMEM, 2013 onward. The highest day (Sep 30, 2024) was set when the shortage statute was activated."
+              }
             }
           },
           "position": {
@@ -687,52 +621,50 @@
                   "datasetName": "ds_daily",
                   "fields": [
                     {
-                      "name": "monthly(obs_date)",
-                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
                     },
                     {
-                      "name": "sum(inflow_gwh)",
-                      "expression": "SUM(`inflow_gwh`)"
+                      "name": "inflow_gwh",
+                      "expression": "`inflow_gwh`"
                     },
                     {
-                      "name": "sum(inflow_hist_gwh)",
-                      "expression": "SUM(`inflow_hist_gwh`)"
+                      "name": "inflow_hist_gwh",
+                      "expression": "`inflow_hist_gwh`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "line",
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
               "encodings": {
-                "x": {
-                  "fieldName": "monthly(obs_date)",
-                  "scale": {
-                    "type": "temporal"
+                "fields": [
+                  {
+                    "fieldName": "obs_date"
                   },
-                  "displayName": "Month"
-                },
-                "y": {
-                  "scale": {
-                    "type": "quantitative"
+                  {
+                    "fieldName": "inflow_gwh"
                   },
-                  "fields": [
-                    {
-                      "fieldName": "sum(inflow_gwh)",
-                      "displayName": "Inflows"
-                    },
-                    {
-                      "fieldName": "sum(inflow_hist_gwh)",
-                      "displayName": "Historical mean"
-                    }
-                  ]
-                }
+                  {
+                    "fieldName": "inflow_hist_gwh"
+                  }
+                ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"labelColor\": \"#5F6B76\", \"titleColor\": \"#5F6B76\", \"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#1B2733\"}}, \"layer\": [{\"transform\": [{\"timeunit\": \"yearmonth\", \"field\": \"obs_date\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"sum\", \"field\": \"inflow_gwh\", \"as\": \"inflow\"}, {\"op\": \"sum\", \"field\": \"inflow_hist_gwh\", \"as\": \"hist\"}], \"groupby\": [\"month\"]}, {\"calculate\": \"datum.inflow / datum.hist - 1\", \"as\": \"anomaly\"}, {\"calculate\": \"datum.anomaly >= 0 ? 'Above normal' : 'Below normal'\", \"as\": \"side\"}], \"mark\": {\"type\": \"bar\"}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"anomaly\", \"type\": \"quantitative\", \"axis\": {\"format\": \"+.0%\", \"title\": \"Inflows vs historical mean\"}}, \"color\": {\"field\": \"side\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Above normal\", \"Below normal\"], \"range\": [\"#0072B2\", \"#D55E00\"]}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\"}, {\"field\": \"anomaly\", \"type\": \"quantitative\", \"title\": \"vs normal\", \"format\": \"+.0%\"}, {\"field\": \"inflow\", \"type\": \"quantitative\", \"title\": \"Inflows (GWh)\", \"format\": \",.0f\"}, {\"field\": \"hist\", \"type\": \"quantitative\", \"title\": \"Historical mean (GWh)\", \"format\": \",.0f\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#5F6B76\"}, \"encoding\": {\"y\": {\"datum\": 0}}}, {\"transform\": [{\"timeunit\": \"yearmonth\", \"field\": \"obs_date\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"sum\", \"field\": \"inflow_gwh\", \"as\": \"inflow\"}, {\"op\": \"sum\", \"field\": \"inflow_hist_gwh\", \"as\": \"hist\"}], \"groupby\": [\"month\"]}, {\"calculate\": \"datum.inflow / datum.hist - 1\", \"as\": \"anomaly\"}, {\"calculate\": \"datum.anomaly >= 0 ? 'Above normal' : 'Below normal'\", \"as\": \"side\"}, {\"window\": [{\"op\": \"row_number\", \"as\": \"_rn\"}], \"sort\": [{\"field\": \"month\", \"order\": \"descending\"}]}, {\"filter\": \"datum._rn == 1\"}, {\"calculate\": \"'Latest month (' + timeFormat(datum.month, '%b %Y') + ', to date): ' + format(datum.anomaly + 1, '.0%') + ' of normal'\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"fontSize\": 12, \"color\": \"#1B2733\"}, \"encoding\": {\"x\": {\"value\": 6}, \"y\": {\"value\": 24}, \"text\": {\"field\": \"_lbl\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
-                "title": "Inflows vs historical mean (monthly total, GWh)"
+                "title": "Inflows vs historical mean, monthly",
+                "showDescription": true,
+                "description": "Bars above zero: wetter than XM's historical mean for that month; below: drier."
               }
             }
           },
@@ -753,73 +685,42 @@
                   "datasetName": "ds_daily",
                   "fields": [
                     {
-                      "name": "monthly(obs_date)",
-                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
                     },
                     {
-                      "name": "avg(oni)",
-                      "expression": "AVG(`oni`)"
+                      "name": "oni",
+                      "expression": "`oni`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "line",
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
               "encodings": {
-                "x": {
-                  "fieldName": "monthly(obs_date)",
-                  "scale": {
-                    "type": "temporal"
+                "fields": [
+                  {
+                    "fieldName": "obs_date"
                   },
-                  "displayName": "Month"
-                },
-                "y": {
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "fieldName": "avg(oni)",
-                  "displayName": "ONI (\u00b0C)"
-                }
+                  {
+                    "fieldName": "oni"
+                  }
+                ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"labelColor\": \"#5F6B76\", \"titleColor\": \"#5F6B76\", \"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#1B2733\"}}, \"layer\": [{\"transform\": [{\"timeunit\": \"yearmonth\", \"field\": \"obs_date\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"mean\", \"field\": \"oni\", \"as\": \"oni_m\"}], \"groupby\": [\"month\"]}], \"mark\": {\"type\": \"line\", \"color\": \"#1B2733\", \"strokeWidth\": 1.4}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"oni_m\", \"type\": \"quantitative\", \"axis\": {\"title\": \"ONI, \\u00b0C anomaly\", \"format\": \"+.1f\"}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\"}, {\"field\": \"oni_m\", \"type\": \"quantitative\", \"title\": \"ONI (\\u00b0C)\", \"format\": \"+.2f\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#D55E00\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.5}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#D55E00\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.5}, \"text\": {\"value\": \"El Ni\\u00f1o (+0.5)\"}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#0072B2\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": -0.5}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#0072B2\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": -0.5}, \"text\": {\"value\": \"La Ni\\u00f1a (-0.5)\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
                 "title": "Oceanic Ni\u00f1o Index (ENSO)"
-              },
-              "annotations": [
-                {
-                  "type": "horizontal-line",
-                  "encodings": {
-                    "y": {
-                      "dataValue": "0.5",
-                      "dataType": "DOUBLE"
-                    },
-                    "label": {
-                      "value": "El Ni\u00f1o"
-                    },
-                    "color": {
-                      "value": "#C0392B"
-                    }
-                  }
-                },
-                {
-                  "type": "horizontal-line",
-                  "encodings": {
-                    "y": {
-                      "dataValue": "-0.5",
-                      "dataType": "DOUBLE"
-                    },
-                    "label": {
-                      "value": "La Ni\u00f1a"
-                    },
-                    "color": {
-                      "value": "#0072B2"
-                    }
-                  }
-                }
-              ]
+              }
             }
           },
           "position": {
@@ -868,46 +769,46 @@
                       "expression": "`reservoir_name`"
                     },
                     {
-                      "name": "max(level_fraction)",
-                      "expression": "MAX(`level_fraction`)"
+                      "name": "hydro_region",
+                      "expression": "`hydro_region`"
+                    },
+                    {
+                      "name": "level_fraction",
+                      "expression": "`level_fraction`"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "frame": {
-                "showTitle": true,
-                "title": "Storage level by reservoir, latest day"
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
               },
               "encodings": {
-                "x": {
-                  "fieldName": "max(level_fraction)",
-                  "scale": {
-                    "type": "quantitative"
+                "fields": [
+                  {
+                    "fieldName": "reservoir_name"
                   },
-                  "displayName": "Storage level",
-                  "format": {
-                    "type": "number-percent",
-                    "decimalPlaces": {
-                      "type": "max",
-                      "places": 0
-                    }
+                  {
+                    "fieldName": "hydro_region"
+                  },
+                  {
+                    "fieldName": "level_fraction"
                   }
-                },
-                "y": {
-                  "fieldName": "reservoir_name",
-                  "displayName": "Reservoir",
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "value"
-                    }
-                  }
-                }
+                ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"labelColor\": \"#5F6B76\", \"titleColor\": \"#5F6B76\", \"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#1B2733\"}}, \"layer\": [{\"transform\": [{\"calculate\": \"datum.level_fraction < 0.3 ? 'Critical' : datum.level_fraction < 0.4 ? 'High' : datum.level_fraction < 0.55 ? 'Elevated' : 'Normal'\", \"as\": \"band\"}], \"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 3}, \"encoding\": {\"y\": {\"field\": \"reservoir_name\", \"type\": \"nominal\", \"sort\": {\"field\": \"level_fraction\", \"order\": \"ascending\"}, \"axis\": {\"title\": null, \"labelColor\": \"#1B2733\"}}, \"x\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"color\": {\"field\": \"band\", \"type\": \"nominal\", \"title\": \"Storage band\", \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\"], \"range\": [\"#FBE3CB\", \"#F6B67A\", \"#E57B33\", \"#A63A0E\"]}}, \"stroke\": {\"value\": \"#C9B8A6\"}, \"strokeWidth\": {\"value\": 0.6}, \"tooltip\": [{\"field\": \"reservoir_name\", \"title\": \"Reservoir\"}, {\"field\": \"hydro_region\", \"title\": \"Region\"}, {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"title\": \"Storage\", \"format\": \".1%\"}, {\"field\": \"band\", \"title\": \"Band\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#A63A0E\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"x\": {\"datum\": 0.4}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"dx\": 4, \"dy\": 2, \"fontSize\": 11, \"color\": \"#A63A0E\"}, \"encoding\": {\"y\": {\"value\": 0}, \"x\": {\"datum\": 0.4}, \"text\": {\"value\": \"40%\"}}}]}"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Storage level by reservoir, latest day",
+                "showDescription": true,
+                "description": "Lowest first. Bands use the national thresholds: under 30% critical, under 40% high, under 55% elevated."
               }
             }
           },
@@ -915,7 +816,7 @@
             "x": 0,
             "y": 2,
             "width": 6,
-            "height": 9
+            "height": 10
           }
         },
         {
@@ -928,16 +829,16 @@
                   "datasetName": "ds_regions",
                   "fields": [
                     {
-                      "name": "monthly(obs_date)",
-                      "expression": "DATE_TRUNC(\"MONTH\", `obs_date`)"
-                    },
-                    {
-                      "name": "avg(level_fraction)",
-                      "expression": "AVG(`level_fraction`)"
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
                     },
                     {
                       "name": "hydro_region",
                       "expression": "`hydro_region`"
+                    },
+                    {
+                      "name": "avg(level_fraction)",
+                      "expression": "AVG(`level_fraction`)"
                     }
                   ],
                   "disaggregated": false
@@ -947,20 +848,27 @@
             "spec": {
               "version": 3,
               "widgetType": "line",
+              "frame": {
+                "showTitle": true,
+                "title": "Storage by hydrological region, monthly",
+                "showDescription": true,
+                "description": "One panel per region; use the region filter to focus."
+              },
               "encodings": {
                 "x": {
-                  "fieldName": "monthly(obs_date)",
+                  "fieldName": "obs_date",
                   "scale": {
                     "type": "temporal"
                   },
-                  "displayName": "Month"
+                  "displayName": "Year"
                 },
                 "y": {
-                  "scale": {
-                    "type": "quantitative"
-                  },
                   "fieldName": "avg(level_fraction)",
-                  "displayName": "Storage level",
+                  "scale": {
+                    "type": "quantitative",
+                    "domainMin": 0
+                  },
+                  "displayName": "Storage, % of capacity",
                   "format": {
                     "type": "number-percent",
                     "decimalPlaces": {
@@ -968,18 +876,20 @@
                       "places": 0
                     }
                   }
-                },
-                "color": {
-                  "fieldName": "hydro_region",
-                  "scale": {
-                    "type": "categorical"
-                  },
-                  "displayName": "Region"
                 }
               },
-              "frame": {
-                "showTitle": true,
-                "title": "Storage by hydrological region (monthly)"
+              "facet": {
+                "type": "wrap",
+                "fieldName": "hydro_region",
+                "scale": {
+                  "type": "categorical"
+                },
+                "layout": {
+                  "column": {
+                    "type": "count",
+                    "value": 2
+                  }
+                }
               }
             }
           },
@@ -987,7 +897,7 @@
             "x": 6,
             "y": 2,
             "width": 6,
-            "height": 9
+            "height": 10
           }
         },
         {
@@ -1135,7 +1045,7 @@
           },
           "position": {
             "x": 0,
-            "y": 11,
+            "y": 12,
             "width": 12,
             "height": 8
           }
