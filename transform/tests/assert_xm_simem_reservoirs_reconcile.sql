@@ -1,15 +1,11 @@
--- XM and SIMEM are both operated by XM: per reservoir and day, usable energy must agree.
+-- XM and SIMEM are both published by XM: where SIMEM reports a reservoir, its usable energy must agree with XM.
 -- Fails when more than 3% of reservoir-days differ by over 0.5% (measured: 1.6% on 2013-2026).
 with paired as (
-    select
-        r.usable_gwh as simem_gwh,
-        x.value / 1e6 as xm_gwh
-    from {{ ref('fct_reservoir_daily') }} as r
-    join {{ source('silver', 'xm_daily') }} as x
-        on x.obs_date = r.obs_date
-        and x.metric_id = 'VoluUtilDiarEner'
-        and x.entity_type = 'Embalse'
-        and x.entity_name = r.reservoir_name
+    select s.usable_gwh as simem_gwh, x.usable_gwh as xm_gwh
+    from {{ ref('stg_simem_reservoir_daily') }} as s
+    join {{ ref('dim_reservoir') }} as d on d.reservoir_code = s.reservoir_code and d.is_current
+    join {{ ref('stg_xm_reservoir_daily') }} as x
+        on x.obs_date = s.obs_date and x.reservoir_name = d.reservoir_name
 ),
 
 summary as (

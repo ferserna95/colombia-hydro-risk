@@ -28,8 +28,15 @@ models:
       - name: scarcity_price_cop_kwh
         data_tests: [not_null]
 
+  - name: stg_xm_reservoir_daily
+    description: XM reservoir hydrology per day (GWh; level as a fraction of usable capacity).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [obs_date, reservoir_name]
+
   - name: stg_simem_reservoir_daily
-    description: SIMEM reservoirs without aggregate rows.
+    description: SIMEM reservoirs, one row per physical unit (Bogota system as AGREGADO, national total dropped).
     data_tests:
       - unique_combination:
           arguments:

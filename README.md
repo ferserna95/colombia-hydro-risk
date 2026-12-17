@@ -50,8 +50,9 @@ The reasons behind each choice are in the [architecture decision records](docs/a
 - **Silver expectations**: rows that cannot be read are dropped; suspicious rows are kept and flagged.
 - **Pre-commit**: ruff, mypy, secret detection and commit-message checks, locally and in CI.
 - **Tests**: pytest, including PySpark transforms on a local Spark session.
-- **Gold tests** (dbt, 34 per run): keys, accepted values, XM vs SIMEM reconciliation per reservoir (agree within
-  0.5% on 98.4% of reservoir-days) and a regression anchor on the 2024 national minimum.
+- **Gold tests** (dbt, 38 per run): keys, accepted values, reservoirs adding up to the national total every day,
+  XM vs SIMEM reconciliation per reservoir (within 0.5% on 98.4% of reservoir-days) and a regression anchor on
+  the 2024 national minimum.
 
 ## Quickstart
 ```bash

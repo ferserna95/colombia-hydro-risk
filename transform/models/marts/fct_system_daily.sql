@@ -48,15 +48,28 @@ enriched as (
     left join {{ ref('stg_scarcity_price_monthly') }} as sc on sc.month = date_trunc('MONTH', s.obs_date)
     left join enso as e on e.month = date_trunc('MONTH', s.obs_date)
     window w30 as (order by s.obs_date rows between 29 preceding and current row)
+),
+
+-- Where the level sits among the same calendar day of EARLIER years only (0 = below every earlier year,
+-- 1 = above all), so the value is what was knowable that day. Needs at least 5 earlier years.
+history as (
+    select
+        cur.obs_date,
+        count(prev.obs_date) as earlier_years,
+        count_if(prev.level_fraction < cur.level_fraction) as earlier_years_lower
+    from enriched as cur
+    left join enriched as prev
+        on date_format(prev.obs_date, 'MM-dd') = date_format(cur.obs_date, 'MM-dd')
+        and prev.obs_date < cur.obs_date
+        and not prev.level_is_suspect
+    group by cur.obs_date
 )
 
 select
-    *,
-    -- Where today's level sits among the same calendar day in every other year (0 = lowest on record).
+    e.*,
     case
-        when not level_is_suspect
-            then percent_rank() over (
-                partition by level_is_suspect, dayofyear(obs_date) order by level_fraction
-            )
+        when not e.level_is_suspect and h.earlier_years >= 5
+            then h.earlier_years_lower / h.earlier_years
     end as level_percentile_for_day
-from enriched
+from enriched as e
+left join history as h on h.obs_date = e.obs_date

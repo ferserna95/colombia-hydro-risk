@@ -24,10 +24,12 @@ models:
               arguments:
                 values: [el_nino, la_nina, neutral]
       - name: level_percentile_for_day
-        description: 0 = lowest level ever recorded for that calendar day, 1 = highest.
+        description: Share of earlier years (same calendar day) with a lower level; null with fewer than 5 earlier years.
 
   - name: fct_reservoir_daily
-    description: Storage, capacity and spills of each reservoir, 2013 to today. MOS/MOI kept as published.
+    description: >
+      Storage, capacity and spills of each reservoir from XM, 2000 to today; total volume and MOS/MOI from SIMEM
+      (2013+, null where SIMEM does not report the reservoir).
     columns:
       - name: reservoir_code
         data_tests:
@@ -36,11 +38,8 @@ models:
               arguments:
                 to: ref('dim_reservoir')
                 field: reservoir_code
-              config:
-                severity: warn
-        description: >
-          SISGA, TOMINE and NEUSA (Bogota system) appear in SIMEM until June 2025 but not in XM's current
-          catalogue, so they have no dimension row (warning, about 13,700 reservoir-days).
+      - name: in_simem
+        description: False on days SIMEM does not report the reservoir.
       - name: mos_gwh
         description: Minimo Operativo Superior as published by SIMEM; reference volume not documented.
     data_tests:
