@@ -198,3 +198,12 @@ def test_from_uri_picks_the_sink_by_path(monkeypatch):
     monkeypatch.setenv("DATABRICKS_TOKEN", "t")
     assert isinstance(sinks.from_uri("./data"), sinks.LocalSink)
     assert isinstance(sinks.from_uri("/Volumes/c/s/v"), sinks.VolumeSink)
+
+
+def test_from_uri_writes_to_a_mounted_volume_directly(tmp_path, monkeypatch):
+    # On Databricks /Volumes/... is a real folder; simulate it with a temp dir under a Volumes-like name.
+    mounted = tmp_path / "Volumes" / "c" / "s" / "v"
+    mounted.mkdir(parents=True)
+    real_path = sinks.Path
+    monkeypatch.setattr(sinks, "Path", lambda uri: mounted if uri.startswith("/Volumes/") else real_path(uri))
+    assert isinstance(sinks.from_uri("/Volumes/c/s/v"), sinks.LocalSink)

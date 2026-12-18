@@ -20,6 +20,8 @@ sync:
     - src/hydro_ingest/*.py
     - src/hydro_transforms/*.py
     - src/hydro_pipeline/*.py
+    - src/jobs/*.py
+    - config/*.json
     - transform/**
   exclude:
     - data/**
@@ -30,10 +32,9 @@ sync:
 targets:
   dev:
     # No development mode, so names show without the "[dev user]" prefix in the UI.
-    # The two protections it gave are kept explicitly:
+    # The daily schedule is on (see resources/hydro_daily_job.yml); the pipeline stays in development mode.
     default: true
     presets:
-      trigger_pause_status: PAUSED
       pipelines_development: true
     workspace:
       host: https://dbc-77853419-453e.cloud.databricks.com

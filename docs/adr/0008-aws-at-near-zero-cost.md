@@ -1,6 +1,6 @@
 # 0008. AWS for ingestion and the raw archive, at near-zero cost
 
-- Status: Accepted (amends [0001](0001-zero-cost-stack.md))
+- Status: Accepted (amends [0001](0001-zero-cost-stack.md); amended by [0011](0011-daily-extraction-in-databricks-job.md))
 - Date: 2026-12-17
 
 ## Context

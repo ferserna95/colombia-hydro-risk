@@ -16,3 +16,4 @@ A decision is never edited after it is accepted; a new ADR supersedes it.
 | [0008](0008-aws-at-near-zero-cost.md) | AWS for ingestion and the raw archive, at near-zero cost | Accepted |
 | [0009](0009-lakeflow-pipeline-and-bundles.md) | One Lakeflow pipeline for Bronze and Silver, deployed as an Asset Bundle | Accepted |
 | [0010](0010-gold-with-dbt.md) | Gold layer in dbt, run by one daily Databricks job | Accepted |
+| [0011](0011-daily-extraction-in-databricks-job.md) | Daily extraction runs as the first task of the Databricks job | Accepted |

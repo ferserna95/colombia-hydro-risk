@@ -37,9 +37,11 @@ EventBridge Scheduler ─> AWS Lambda (Python extractors) ─┬─> S3 raw arch
                                                                    │
                                                   AI/BI dashboard · Genie · MLflow forecast
 ```
-- **AWS** runs ingestion and keeps the long-term raw archive: Lambda, EventBridge Scheduler, S3, Athena, IAM with
-  GitHub OIDC, a $1 budget alert, all in Terraform ([infra/aws](infra/aws/README.md)). Expected cost: about
-  $0.02/month.
+- **Today the daily extraction runs inside Databricks**: the `hydro-daily` job (07:00 Bogotá) extracts XM, SIMEM and
+  NOAA into the volume, refreshes Bronze/Silver and rebuilds Gold ([ADR 0011](docs/adr/0011-daily-extraction-in-databricks-job.md)).
+- **AWS** is ready to take over ingestion and keep the long-term raw archive: Lambda, EventBridge Scheduler, S3,
+  Athena, IAM with GitHub OIDC, a $1 budget alert, all in Terraform ([infra/aws](infra/aws/README.md)), not applied
+  yet. Expected cost: about $0.02/month.
 - **Databricks Free Edition** does the processing and analytics. **GitHub Actions** runs CI and deploys the Lambda.
 
 The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).
@@ -88,7 +90,7 @@ pytest -q   # needs Java 17 for the Spark tests
 # Databricks: upload raw files, deploy and run the Bronze/Silver pipeline (CLI with OAuth login)
 databricks fs cp -r ./data/raw dbfs:/Volumes/hydro/raw/landing --overwrite
 databricks bundle deploy
-databricks bundle run hydro_daily        # pipeline, then dbt build of Gold (transform/)
+databricks bundle run hydro_daily        # extract, pipeline, then dbt build of Gold (transform/)
 ```
 Set `--sink /Volumes/<catalog>/<schema>/<volume>` with `DATABRICKS_HOST` and `DATABRICKS_TOKEN` to land files
 in Databricks instead.

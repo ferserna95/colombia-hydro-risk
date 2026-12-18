@@ -130,9 +130,10 @@ class TeeSink:
 
 
 def from_uri(uri: str) -> Sink:
-    """``/Volumes/...`` uploads to Databricks, ``s3://bucket/prefix`` to S3; anything else is a local folder."""
+    """``/Volumes/...`` writes to a Databricks volume, ``s3://bucket/prefix`` to S3; anything else is a local folder."""
     if uri.startswith("/Volumes/"):
-        return VolumeSink(uri)
+        # On Databricks compute the volume is mounted as a folder: no host or token needed.
+        return LocalSink(uri) if Path(uri).is_dir() else VolumeSink(uri)
     if uri.startswith("s3://"):
         bucket, _, prefix = uri.removeprefix("s3://").partition("/")
         return S3Sink(bucket, prefix)

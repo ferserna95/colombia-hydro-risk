@@ -1,6 +1,6 @@
 # 0002. Extract in GitHub Actions, land raw files in a Unity Catalog volume
 
-- Status: Accepted
+- Status: Accepted (amended by [0011](0011-daily-extraction-in-databricks-job.md))
 - Date: 2026-12-11
 
 ## Context
