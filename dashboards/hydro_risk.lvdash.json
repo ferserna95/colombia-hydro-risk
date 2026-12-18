@@ -1157,6 +1157,11 @@
     }
   ],
   "uiSettings": {
+    "genieSpace": {
+      "isEnabled": true,
+      "overrideId": "01f1fa7f9b8e1cbda708e6b792230b46",
+      "enablementMode": "ENABLED"
+    },
     "applyModeEnabled": false,
     "theme": {
       "canvasBackgroundColor": {

@@ -52,6 +52,9 @@ deployed with the bundle:
   days per risk level and year, prices, inflows, ENSO).
 - **Reservoirs**: latest level of each reservoir, storage by hydrological region, and a detail table.
 - Global filters for period and hydrological region.
+- **Ask Genie**: a Genie space on the same Gold tables answers questions in plain language (for example, "Which
+  reservoirs are below 40% of capacity right now?"). Its definition, with column descriptions, rules and example SQL,
+  is built by [genie/build_space.py](genie/build_space.py).
 
 The spot price series keeps XM's final settlement, including the one-day 7,233 COP/kWh price of 2024-09-30 set
 when the shortage statute was activated; the chart marks it.
