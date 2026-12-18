@@ -11,6 +11,9 @@ A lakehouse on the hydrological risk of Colombia's power system, built from publ
 About two thirds of Colombia's electricity is hydro; when reservoirs run low during El Niño, prices spike and
 rationing becomes possible. This project measures that risk every day.
 
+![Risk today: high, as of 16 Dec 2026](docs/figures/risk-status.png)
+![National reservoir storage since 2000, lowest 28.6% on 18 Apr 2024](docs/figures/level-history.png)
+
 ## What the data already shows
 - On **18 April 2024** the national reservoir level fell to **28.6%**, the lowest since at least 2000.
   The next lowest years were 2020 (32%), 2013 (38%) and 2016 (39%), all El Niño or drought years.
@@ -92,6 +95,8 @@ Solid boxes and arrows run every day; dashed ones are ready or partial and not r
 The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).
 
 ## Storage forecast
+![Storage outlook: last 12 months and the next 8 weeks](docs/figures/storage-forecast.png)
+
 A `forecast` task at the end of the daily job predicts national storage 7, 14, 28, 42 and 56 days ahead
 ([src/hydro_forecast](src/hydro_forecast/model.py), [ADR 0012](docs/adr/0012-storage-forecast-with-mlflow.md)):
 - Quantile gradient boosting (scikit-learn) on features known that day: storage and its recent change, inflows
@@ -110,6 +115,11 @@ A `forecast` task at the end of the daily job predicts national storage 7, 14, 2
   into `hydro.gold.fct_storage_forecast`.
 
 ## Dashboard
+<p>
+  <img alt="Share of days per risk level, by year" src="docs/figures/risk-by-year.png" width="49%">
+  <img alt="Spot price vs scarcity price, monthly average" src="docs/figures/prices.png" width="49%">
+</p>
+
 An AI/BI dashboard on the Gold tables ([dashboards/hydro_risk.lvdash.json](dashboards/hydro_risk.lvdash.json)),
 deployed with the bundle:
 - **National risk**: storage level against the same day last year, 30-day inflows against normal, ONI, spot price
