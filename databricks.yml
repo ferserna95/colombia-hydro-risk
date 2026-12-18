@@ -29,7 +29,11 @@ sync:
 
 targets:
   dev:
-    mode: development
+    # No development mode, so names show without the "[dev user]" prefix in the UI.
+    # The two protections it gave are kept explicitly:
     default: true
+    presets:
+      trigger_pause_status: PAUSED
+      pipelines_development: true
     workspace:
       host: https://dbc-77853419-453e.cloud.databricks.com

@@ -4,7 +4,7 @@
       "name": "ds_daily",
       "displayName": "National system, daily",
       "queryLines": [
-        "SELECT s.obs_date, s.level_fraction, s.usable_gwh, s.capacity_gwh, s.inflow_gwh, s.inflow_hist_gwh,\n",
+        "SELECT s.obs_date, date_format(s.obs_date, 'yyyy-MM-01') AS obs_month, year(s.obs_date) AS obs_year, s.level_fraction, s.usable_gwh, s.capacity_gwh, s.inflow_gwh, s.inflow_hist_gwh,\n",
         "       s.inflow_ratio_30d, s.demand_gwh, s.spot_price_avg_cop_kwh, s.scarcity_price_cop_kwh, s.oni,\n",
         "       initcap(replace(s.enso_phase, '_', ' ')) AS enso_phase, r.level_percentile_for_day,\n",
         "       initcap(coalesce(r.risk_level, 'not rated')) AS risk_level, r.risk_drivers\n",
@@ -61,7 +61,7 @@
       "displayName": "Reservoirs, latest day",
       "queryLines": [
         "WITH latest AS (SELECT max(obs_date) AS as_of FROM fct_reservoir_daily)\n",
-        "SELECT initcap(r.reservoir_name) AS reservoir_name, initcap(r.hydro_region) AS hydro_region, r.obs_date AS as_of, r.usable_gwh, r.capacity_gwh,\n",
+        "SELECT regexp_replace(regexp_replace(initcap(r.reservoir_name), ' Iii$', ' III'), ' Ii$', ' II') AS reservoir_name, initcap(r.hydro_region) AS hydro_region, r.obs_date AS as_of, r.usable_gwh, r.capacity_gwh,\n",
         "       r.level_fraction, y.level_fraction AS level_year_ago,\n",
         "       coalesce((SELECT sum(s.spill_gwh) FROM fct_reservoir_daily AS s\n",
         "         WHERE s.reservoir_code = r.reservoir_code AND s.obs_date > date_sub(l.as_of, 30)), 0) AS spill_30d_gwh\n",
@@ -149,7 +149,7 @@
                 "showTitle": true,
                 "title": "Storage, % of capacity",
                 "showDescription": true,
-                "description": "Small figure: same day last year."
+                "description": "Latest day, not filtered. Small figure: same day last year."
               }
             }
           },
@@ -198,7 +198,7 @@
                 "showTitle": true,
                 "title": "Inflows 30 d, % of normal",
                 "showDescription": true,
-                "description": "100% = historical mean for these days."
+                "description": "Latest 30 days, not filtered. 100% = historical mean."
               }
             }
           },
@@ -240,7 +240,7 @@
                 "showTitle": true,
                 "title": "ONI, \u00b0C anomaly",
                 "showDescription": true,
-                "description": "El Ni\u00f1o from +0.5, La Ni\u00f1a from -0.5."
+                "description": "Latest value, not filtered. El Ni\u00f1o from +0.5, La Ni\u00f1a from -0.5."
               }
             }
           },
@@ -304,7 +304,7 @@
                 "showTitle": true,
                 "title": "Spot price 30 d, COP/kWh",
                 "showDescription": true,
-                "description": "Small figure: scarcity price."
+                "description": "Latest 30 days, not filtered. Small figure: scarcity price."
               }
             }
           },
@@ -369,7 +369,7 @@
               },
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}}, \"layer\": [{\"mark\": {\"type\": \"rect\", \"cornerRadius\": 12}, \"encoding\": {\"x\": {\"value\": 0}, \"x2\": {\"value\": 210}, \"y\": {\"value\": 8}, \"y2\": {\"value\": 112}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#FBE3CB\", \"#F6B67A\", \"#E57B33\", \"#A63A0E\", \"#D9D9D9\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 13, \"fontWeight\": 600, \"align\": \"center\", \"baseline\": \"middle\", \"opacity\": 0.85}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 36}, \"text\": {\"value\": \"RISK TODAY\"}, \"color\": {\"condition\": {\"test\": \"datum.risk_level == 'Critical'\", \"value\": \"#FFFFFF\"}, \"value\": \"#1B2733\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"align\": \"center\", \"baseline\": \"middle\"}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 74}, \"text\": {\"field\": \"risk_label\"}, \"color\": {\"condition\": {\"test\": \"datum.risk_level == 'Critical'\", \"value\": \"#FFFFFF\"}, \"value\": \"#1B2733\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 20, \"fontWeight\": 600, \"align\": \"left\", \"baseline\": \"middle\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 36}, \"text\": {\"field\": \"drivers_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 14, \"align\": \"left\", \"baseline\": \"middle\", \"opacity\": 0.8}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 68}, \"text\": {\"field\": \"context_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 12, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#8A96A3\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 96}, \"text\": {\"value\": \"Transparent rules on storage, inflows, ENSO and prices; not an official XM or CREG indicator.\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}}, \"layer\": [{\"mark\": {\"type\": \"rect\", \"cornerRadius\": 12, \"color\": \"#FBF3EA\"}, \"encoding\": {\"x\": {\"value\": 0}, \"x2\": {\"value\": {\"expr\": \"width\"}}, \"y\": {\"value\": 8}, \"y2\": {\"value\": 112}}}, {\"mark\": {\"type\": \"rect\", \"cornerRadius\": 12}, \"encoding\": {\"x\": {\"value\": 0}, \"x2\": {\"value\": 210}, \"y\": {\"value\": 8}, \"y2\": {\"value\": 112}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"legend\": null, \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#FBE3CB\", \"#F6B67A\", \"#E57B33\", \"#A63A0E\", \"#D9D9D9\"]}}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 13, \"fontWeight\": 600, \"align\": \"center\", \"baseline\": \"middle\", \"opacity\": 0.85}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 36}, \"text\": {\"value\": \"RISK TODAY\"}, \"color\": {\"condition\": {\"test\": \"datum.risk_level == 'Critical'\", \"value\": \"#FFFFFF\"}, \"value\": \"#1B2733\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 36, \"fontWeight\": \"bold\", \"align\": \"center\", \"baseline\": \"middle\"}, \"encoding\": {\"x\": {\"value\": 105}, \"y\": {\"value\": 74}, \"text\": {\"field\": \"risk_label\"}, \"color\": {\"condition\": {\"test\": \"datum.risk_level == 'Critical'\", \"value\": \"#FFFFFF\"}, \"value\": \"#1B2733\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 20, \"fontWeight\": 600, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#1B2733\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 36}, \"text\": {\"field\": \"drivers_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 14, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#3A4652\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 68}, \"text\": {\"field\": \"context_text\"}}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 12, \"align\": \"left\", \"baseline\": \"middle\", \"color\": \"#5F6B76\"}, \"encoding\": {\"x\": {\"value\": 236}, \"y\": {\"value\": 96}, \"text\": {\"value\": \"Transparent rules on storage, inflows, ENSO and prices; not an official XM or CREG indicator.\"}}}]}"
               },
               "frame": {
                 "showTitle": false
@@ -423,7 +423,7 @@
               },
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null}}, \"layer\": [{\"mark\": {\"type\": \"line\", \"color\": \"#0072B2\", \"strokeWidth\": 1.2}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"tooltip\": [{\"field\": \"obs_date\", \"type\": \"temporal\", \"title\": \"Date\", \"format\": \"%b %d, %Y\", \"formatType\": \"utc\"}, {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"title\": \"Storage\", \"format\": \".1%\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#E57B33\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.4}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#E57B33\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.4}, \"text\": {\"value\": \"40%: high risk\"}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#A63A0E\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.3}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.3}, \"text\": {\"value\": \"30%: critical\"}}}, {\"transform\": [{\"joinaggregate\": [{\"op\": \"min\", \"field\": \"level_fraction\", \"as\": \"_min\"}]}, {\"filter\": \"datum.level_fraction == datum._min\"}, {\"calculate\": \"'Lowest: ' + format(datum.level_fraction, '.1%') + ' on ' + utcFormat(toDate(datum.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"point\", \"filled\": true, \"size\": 60, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}}}, {\"transform\": [{\"joinaggregate\": [{\"op\": \"min\", \"field\": \"level_fraction\", \"as\": \"_min\"}]}, {\"filter\": \"datum.level_fraction == datum._min\"}, {\"calculate\": \"'Lowest: ' + format(datum.level_fraction, '.1%') + ' on ' + utcFormat(toDate(datum.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"top\", \"dx\": -6, \"dy\": 6, \"fontSize\": 12, \"fontWeight\": 600, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"text\": {\"field\": \"_lbl\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"layer\": [{\"mark\": {\"type\": \"line\", \"color\": \"#0072B2\", \"strokeWidth\": 1.2}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"tooltip\": [{\"field\": \"obs_date\", \"type\": \"temporal\", \"title\": \"Date\", \"format\": \"%b %d, %Y\", \"formatType\": \"utc\"}, {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"title\": \"Storage\", \"format\": \".1%\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#E57B33\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.4}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#E57B33\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.4}, \"text\": {\"value\": \"40%: high risk\"}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#A63A0E\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.3}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.3}, \"text\": {\"value\": \"30%: critical\"}}}, {\"transform\": [{\"joinaggregate\": [{\"op\": \"min\", \"field\": \"level_fraction\", \"as\": \"_min\"}]}, {\"filter\": \"datum.level_fraction == datum._min\"}, {\"calculate\": \"'Lowest: ' + format(datum.level_fraction, '.1%') + ' on ' + utcFormat(toDate(datum.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"point\", \"filled\": true, \"size\": 60, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}}}, {\"transform\": [{\"joinaggregate\": [{\"op\": \"min\", \"field\": \"level_fraction\", \"as\": \"_min\"}]}, {\"filter\": \"datum.level_fraction == datum._min\"}, {\"calculate\": \"'Lowest: ' + format(datum.level_fraction, '.1%') + ' on ' + utcFormat(toDate(datum.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"right\", \"baseline\": \"top\", \"dx\": -6, \"dy\": 6, \"fontSize\": 12, \"fontWeight\": 600, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"field\": \"obs_date\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"text\": {\"field\": \"_lbl\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
@@ -448,95 +448,50 @@
                   "datasetName": "ds_daily",
                   "fields": [
                     {
-                      "name": "yearly(obs_date)",
-                      "expression": "DATE_TRUNC(\"YEAR\", `obs_date`)"
+                      "name": "obs_date",
+                      "expression": "`obs_date`"
+                    },
+                    {
+                      "name": "obs_year",
+                      "expression": "`obs_year`"
                     },
                     {
                       "name": "risk_level",
                       "expression": "`risk_level`"
-                    },
-                    {
-                      "name": "count(*)",
-                      "expression": "COUNT(`*`)"
                     }
                   ],
-                  "disaggregated": false
+                  "disaggregated": true
                 }
               }
             ],
             "spec": {
-              "version": 3,
-              "widgetType": "bar",
-              "mark": {
-                "layout": "stack-100"
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "obs_date"
+                  },
+                  {
+                    "fieldName": "obs_year"
+                  },
+                  {
+                    "fieldName": "risk_level"
+                  }
+                ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"layer\": [{\"transform\": [{\"calculate\": \"substring('' + datum.obs_date, 5, 10) == '01-01' ? 1 : 0\", \"as\": \"_jan1\"}, {\"calculate\": \"substring('' + datum.obs_date, 5, 10) == '12-31' ? 1 : 0\", \"as\": \"_dec31\"}, {\"aggregate\": [{\"op\": \"count\", \"as\": \"days\"}, {\"op\": \"max\", \"field\": \"_jan1\", \"as\": \"_j\"}, {\"op\": \"max\", \"field\": \"_dec31\", \"as\": \"_d\"}], \"groupby\": [\"obs_year\", \"risk_level\"]}, {\"joinaggregate\": [{\"op\": \"sum\", \"field\": \"days\", \"as\": \"year_days\"}, {\"op\": \"max\", \"field\": \"_j\", \"as\": \"_yj\"}, {\"op\": \"max\", \"field\": \"_d\", \"as\": \"_yd\"}], \"groupby\": [\"obs_year\"]}, {\"calculate\": \"datum.days / datum.year_days\", \"as\": \"share\"}, {\"calculate\": \"'' + datum.obs_year + (datum._yj && datum._yd ? '' : '*')\", \"as\": \"year\"}, {\"calculate\": \"indexof([\\\"Normal\\\", \\\"Elevated\\\", \\\"High\\\", \\\"Critical\\\", \\\"Not Rated\\\"], datum.risk_level)\", \"as\": \"_order\"}], \"mark\": {\"type\": \"bar\", \"stroke\": \"#FFFFFF\", \"strokeWidth\": 0.5}, \"encoding\": {\"x\": {\"field\": \"year\", \"type\": \"ordinal\", \"sort\": {\"field\": \"obs_year\", \"op\": \"min\"}, \"axis\": {\"title\": null, \"labelAngle\": -90}}, \"y\": {\"field\": \"share\", \"type\": \"quantitative\", \"stack\": \"zero\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Share of days rated\"}}, \"color\": {\"field\": \"risk_level\", \"type\": \"nominal\", \"title\": \"Risk level\", \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\", \"Not Rated\"], \"range\": [\"#FBE3CB\", \"#F6B67A\", \"#E57B33\", \"#A63A0E\", \"#D9D9D9\"]}}, \"order\": {\"field\": \"_order\"}, \"tooltip\": [{\"field\": \"obs_year\", \"title\": \"Year\"}, {\"field\": \"risk_level\", \"title\": \"Risk level\"}, {\"field\": \"share\", \"type\": \"quantitative\", \"title\": \"Share of days\", \"format\": \".0%\"}, {\"field\": \"days\", \"type\": \"quantitative\", \"title\": \"Days\"}, {\"field\": \"year_days\", \"type\": \"quantitative\", \"title\": \"Days in view\"}]}}]}"
               },
               "frame": {
                 "showTitle": true,
                 "title": "Share of days per risk level, by year",
                 "showDescription": true,
-                "description": "Each bar is 100% of the days rated that year; 2026 runs to the latest data day."
-              },
-              "encodings": {
-                "x": {
-                  "fieldName": "yearly(obs_date)",
-                  "scale": {
-                    "type": "temporal"
-                  },
-                  "displayName": "Year"
-                },
-                "y": {
-                  "fieldName": "count(*)",
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "displayName": "Share of days",
-                  "format": {
-                    "type": "number-percent",
-                    "decimalPlaces": {
-                      "type": "max",
-                      "places": 0
-                    }
-                  }
-                },
-                "color": {
-                  "fieldName": "risk_level",
-                  "displayName": "Risk level",
-                  "scale": {
-                    "type": "categorical",
-                    "sort": {
-                      "by": "custom-order",
-                      "orderedValues": [
-                        "Normal",
-                        "Elevated",
-                        "High",
-                        "Critical",
-                        "Not Rated"
-                      ]
-                    },
-                    "mappings": [
-                      {
-                        "value": "Normal",
-                        "color": "#FBE3CB"
-                      },
-                      {
-                        "value": "Elevated",
-                        "color": "#F6B67A"
-                      },
-                      {
-                        "value": "High",
-                        "color": "#E57B33"
-                      },
-                      {
-                        "value": "Critical",
-                        "color": "#A63A0E"
-                      },
-                      {
-                        "value": "Not Rated",
-                        "color": "#D9D9D9"
-                      }
-                    ]
-                  }
-                }
+                "description": "Each bar adds to 100% of the days shown for that year. * = partial year (current year or date filter)."
               }
             }
           },
@@ -559,6 +514,10 @@
                     {
                       "name": "obs_date",
                       "expression": "`obs_date`"
+                    },
+                    {
+                      "name": "obs_month",
+                      "expression": "`obs_month`"
                     },
                     {
                       "name": "spot_price_avg_cop_kwh",
@@ -585,6 +544,9 @@
                     "fieldName": "obs_date"
                   },
                   {
+                    "fieldName": "obs_month"
+                  },
+                  {
                     "fieldName": "spot_price_avg_cop_kwh"
                   },
                   {
@@ -594,7 +556,7 @@
               },
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null}}, \"layer\": [{\"transform\": [{\"filter\": \"isValid(datum.spot_price_avg_cop_kwh)\"}, {\"timeUnit\": \"utcyearmonth\", \"field\": \"obs_date\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"mean\", \"field\": \"spot_price_avg_cop_kwh\", \"as\": \"Spot price\"}, {\"op\": \"mean\", \"field\": \"scarcity_price_cop_kwh\", \"as\": \"Scarcity price\"}], \"groupby\": [\"month\"]}, {\"fold\": [\"Spot price\", \"Scarcity price\"], \"as\": [\"series\", \"cop_kwh\"]}], \"mark\": {\"type\": \"line\", \"strokeWidth\": 1.6}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"cop_kwh\", \"type\": \"quantitative\", \"axis\": {\"title\": \"COP/kWh\", \"format\": \",.0f\"}}, \"color\": {\"field\": \"series\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Spot price\", \"Scarcity price\"], \"range\": [\"#0072B2\", \"#D55E00\"]}}, \"strokeDash\": {\"field\": \"series\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Spot price\", \"Scarcity price\"], \"range\": [[1, 0], [5, 3]]}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\", \"formatType\": \"utc\"}, {\"field\": \"series\", \"title\": \"Series\"}, {\"field\": \"cop_kwh\", \"type\": \"quantitative\", \"title\": \"COP/kWh\", \"format\": \",.0f\"}]}}, {\"transform\": [{\"filter\": \"isValid(datum.spot_price_avg_cop_kwh)\"}, {\"aggregate\": [{\"op\": \"argmax\", \"field\": \"spot_price_avg_cop_kwh\", \"as\": \"_mx\"}]}, {\"calculate\": \"'Highest day: ' + format(datum._mx.spot_price_avg_cop_kwh, ',.0f') + ' COP/kWh on ' + utcFormat(toDate(datum._mx.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"fontSize\": 12}, \"encoding\": {\"x\": {\"value\": 6}, \"y\": {\"value\": 24}, \"text\": {\"field\": \"_lbl\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"layer\": [{\"transform\": [{\"filter\": \"isValid(datum.spot_price_avg_cop_kwh)\"}, {\"calculate\": \"toDate(datum.obs_month)\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"mean\", \"field\": \"spot_price_avg_cop_kwh\", \"as\": \"Spot price\"}, {\"op\": \"mean\", \"field\": \"scarcity_price_cop_kwh\", \"as\": \"Scarcity price\"}], \"groupby\": [\"month\"]}, {\"fold\": [\"Spot price\", \"Scarcity price\"], \"as\": [\"series\", \"cop_kwh\"]}], \"mark\": {\"type\": \"line\", \"strokeWidth\": 1.6}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"cop_kwh\", \"type\": \"quantitative\", \"axis\": {\"title\": \"COP/kWh\", \"format\": \",.0f\"}}, \"color\": {\"field\": \"series\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Spot price\", \"Scarcity price\"], \"range\": [\"#0072B2\", \"#D55E00\"]}}, \"strokeDash\": {\"field\": \"series\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Spot price\", \"Scarcity price\"], \"range\": [[1, 0], [5, 3]]}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\", \"formatType\": \"utc\"}, {\"field\": \"series\", \"title\": \"Series\"}, {\"field\": \"cop_kwh\", \"type\": \"quantitative\", \"title\": \"COP/kWh\", \"format\": \",.0f\"}]}}, {\"transform\": [{\"filter\": \"isValid(datum.spot_price_avg_cop_kwh)\"}, {\"aggregate\": [{\"op\": \"argmax\", \"field\": \"spot_price_avg_cop_kwh\", \"as\": \"_mx\"}]}, {\"calculate\": \"'Highest day: ' + format(datum._mx.spot_price_avg_cop_kwh, ',.0f') + ' COP/kWh on ' + utcFormat(toDate(datum._mx.obs_date), '%b %d, %Y')\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"fontSize\": 12, \"fontWeight\": 600, \"color\": \"#8592A0\"}, \"encoding\": {\"x\": {\"value\": 6}, \"y\": {\"value\": 24}, \"text\": {\"field\": \"_lbl\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
@@ -625,6 +587,10 @@
                       "expression": "`obs_date`"
                     },
                     {
+                      "name": "obs_month",
+                      "expression": "`obs_month`"
+                    },
+                    {
                       "name": "inflow_gwh",
                       "expression": "`inflow_gwh`"
                     },
@@ -649,6 +615,9 @@
                     "fieldName": "obs_date"
                   },
                   {
+                    "fieldName": "obs_month"
+                  },
+                  {
                     "fieldName": "inflow_gwh"
                   },
                   {
@@ -658,7 +627,7 @@
               },
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null}}, \"layer\": [{\"transform\": [{\"timeUnit\": \"utcyearmonth\", \"field\": \"obs_date\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"sum\", \"field\": \"inflow_gwh\", \"as\": \"inflow\"}, {\"op\": \"sum\", \"field\": \"inflow_hist_gwh\", \"as\": \"hist\"}], \"groupby\": [\"month\"]}, {\"calculate\": \"datum.inflow / datum.hist - 1\", \"as\": \"anomaly\"}, {\"calculate\": \"datum.anomaly >= 0 ? 'Above normal' : 'Below normal'\", \"as\": \"side\"}], \"mark\": {\"type\": \"bar\"}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"anomaly\", \"type\": \"quantitative\", \"axis\": {\"format\": \"+.0%\", \"title\": \"Inflows vs historical mean\"}}, \"color\": {\"field\": \"side\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Above normal\", \"Below normal\"], \"range\": [\"#0072B2\", \"#D55E00\"]}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\", \"formatType\": \"utc\"}, {\"field\": \"anomaly\", \"type\": \"quantitative\", \"title\": \"vs normal\", \"format\": \"+.0%\"}, {\"field\": \"inflow\", \"type\": \"quantitative\", \"title\": \"Inflows (GWh)\", \"format\": \",.0f\"}, {\"field\": \"hist\", \"type\": \"quantitative\", \"title\": \"Historical mean (GWh)\", \"format\": \",.0f\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#5F6B76\"}, \"encoding\": {\"y\": {\"datum\": 0}}}, {\"transform\": [{\"filter\": \"isValid(datum.inflow_gwh) && isValid(datum.inflow_hist_gwh)\"}, {\"window\": [{\"op\": \"row_number\", \"as\": \"_rn\"}], \"sort\": [{\"field\": \"obs_date\", \"order\": \"descending\"}]}, {\"filter\": \"datum._rn <= 30\"}, {\"aggregate\": [{\"op\": \"sum\", \"field\": \"inflow_gwh\", \"as\": \"_in\"}, {\"op\": \"sum\", \"field\": \"inflow_hist_gwh\", \"as\": \"_hist\"}, {\"op\": \"max\", \"field\": \"obs_date\", \"as\": \"_last\"}]}, {\"calculate\": \"'Last 30 days to ' + utcFormat(toDate(datum._last), '%b %d') + ': ' + format(datum._in / datum._hist, '.0%') + ' of normal'\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"fontSize\": 12}, \"encoding\": {\"x\": {\"value\": 6}, \"y\": {\"value\": 24}, \"text\": {\"field\": \"_lbl\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"layer\": [{\"transform\": [{\"calculate\": \"toDate(datum.obs_month)\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"sum\", \"field\": \"inflow_gwh\", \"as\": \"inflow\"}, {\"op\": \"sum\", \"field\": \"inflow_hist_gwh\", \"as\": \"hist\"}], \"groupby\": [\"month\"]}, {\"calculate\": \"datum.inflow / datum.hist - 1\", \"as\": \"anomaly\"}, {\"calculate\": \"datum.anomaly >= 0 ? 'Above normal' : 'Below normal'\", \"as\": \"side\"}], \"mark\": {\"type\": \"bar\"}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"anomaly\", \"type\": \"quantitative\", \"axis\": {\"format\": \"+.0%\", \"title\": \"Inflows vs historical mean\"}}, \"color\": {\"field\": \"side\", \"type\": \"nominal\", \"scale\": {\"domain\": [\"Above normal\", \"Below normal\"], \"range\": [\"#0072B2\", \"#D55E00\"]}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\", \"formatType\": \"utc\"}, {\"field\": \"anomaly\", \"type\": \"quantitative\", \"title\": \"vs normal\", \"format\": \"+.0%\"}, {\"field\": \"inflow\", \"type\": \"quantitative\", \"title\": \"Inflows (GWh)\", \"format\": \",.0f\"}, {\"field\": \"hist\", \"type\": \"quantitative\", \"title\": \"Historical mean (GWh)\", \"format\": \",.0f\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#5F6B76\"}, \"encoding\": {\"y\": {\"datum\": 0}}}, {\"transform\": [{\"filter\": \"isValid(datum.inflow_gwh) && isValid(datum.inflow_hist_gwh)\"}, {\"window\": [{\"op\": \"row_number\", \"as\": \"_rn\"}], \"sort\": [{\"field\": \"obs_date\", \"order\": \"descending\"}]}, {\"filter\": \"datum._rn <= 30\"}, {\"aggregate\": [{\"op\": \"sum\", \"field\": \"inflow_gwh\", \"as\": \"_in\"}, {\"op\": \"sum\", \"field\": \"inflow_hist_gwh\", \"as\": \"_hist\"}, {\"op\": \"max\", \"field\": \"obs_date\", \"as\": \"_last\"}]}, {\"calculate\": \"'Last 30 days to ' + utcFormat(toDate(datum._last), '%b %d') + ': ' + format(datum._in / datum._hist, '.0%') + ' of normal'\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"fontSize\": 12, \"fontWeight\": 600, \"color\": \"#8592A0\"}, \"encoding\": {\"x\": {\"value\": 6}, \"y\": {\"value\": 24}, \"text\": {\"field\": \"_lbl\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
@@ -685,8 +654,8 @@
                   "datasetName": "ds_daily",
                   "fields": [
                     {
-                      "name": "obs_date",
-                      "expression": "`obs_date`"
+                      "name": "obs_month",
+                      "expression": "`obs_month`"
                     },
                     {
                       "name": "oni",
@@ -706,7 +675,7 @@
               "encodings": {
                 "fields": [
                   {
-                    "fieldName": "obs_date"
+                    "fieldName": "obs_month"
                   },
                   {
                     "fieldName": "oni"
@@ -715,7 +684,7 @@
               },
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null}}, \"layer\": [{\"transform\": [{\"timeUnit\": \"utcyearmonth\", \"field\": \"obs_date\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"mean\", \"field\": \"oni\", \"as\": \"oni_m\"}], \"groupby\": [\"month\"]}], \"mark\": {\"type\": \"line\", \"color\": \"#8A96A3\", \"strokeWidth\": 1.4}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"oni_m\", \"type\": \"quantitative\", \"axis\": {\"title\": \"ONI, \\u00b0C anomaly\", \"format\": \"+.1f\"}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\", \"formatType\": \"utc\"}, {\"field\": \"oni_m\", \"type\": \"quantitative\", \"title\": \"ONI (\\u00b0C)\", \"format\": \"+.2f\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#D55E00\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.5}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#D55E00\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.5}, \"text\": {\"value\": \"El Ni\\u00f1o (+0.5)\"}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#0072B2\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": -0.5}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#0072B2\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": -0.5}, \"text\": {\"value\": \"La Ni\\u00f1a (-0.5)\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"layer\": [{\"transform\": [{\"calculate\": \"toDate(datum.obs_month)\", \"as\": \"month\"}, {\"aggregate\": [{\"op\": \"mean\", \"field\": \"oni\", \"as\": \"oni_m\"}], \"groupby\": [\"month\"]}], \"mark\": {\"type\": \"line\", \"color\": \"#8A96A3\", \"strokeWidth\": 1.4}, \"encoding\": {\"x\": {\"field\": \"month\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0, \"tickCount\": {\"interval\": \"year\", \"step\": 2}}}, \"y\": {\"field\": \"oni_m\", \"type\": \"quantitative\", \"axis\": {\"title\": \"ONI, \\u00b0C anomaly\", \"format\": \"+.1f\"}}, \"tooltip\": [{\"field\": \"month\", \"type\": \"temporal\", \"title\": \"Month\", \"format\": \"%b %Y\", \"formatType\": \"utc\"}, {\"field\": \"oni_m\", \"type\": \"quantitative\", \"title\": \"ONI (\\u00b0C)\", \"format\": \"+.2f\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#D55E00\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.5}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#D55E00\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.5}, \"text\": {\"value\": \"El Ni\\u00f1o (+0.5)\"}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#0072B2\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": -0.5}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#0072B2\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": -0.5}, \"text\": {\"value\": \"La Ni\\u00f1a (-0.5)\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
@@ -802,7 +771,7 @@
               },
               "jsonSpec": {
                 "type": "vega-lite",
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\"}, \"legend\": {\"orient\": \"top\", \"title\": null}}, \"layer\": [{\"transform\": [{\"calculate\": \"datum.level_fraction < 0.3 ? 'Critical' : datum.level_fraction < 0.4 ? 'High' : datum.level_fraction < 0.55 ? 'Elevated' : 'Normal'\", \"as\": \"band\"}], \"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 3}, \"encoding\": {\"y\": {\"field\": \"reservoir_name\", \"type\": \"nominal\", \"sort\": {\"field\": \"level_fraction\", \"order\": \"ascending\"}, \"axis\": {\"title\": null}}, \"x\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"color\": {\"field\": \"band\", \"type\": \"nominal\", \"title\": \"Storage band\", \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\"], \"range\": [\"#FBE3CB\", \"#F6B67A\", \"#E57B33\", \"#A63A0E\"]}}, \"stroke\": {\"value\": \"#C9B8A6\"}, \"strokeWidth\": {\"value\": 0.6}, \"tooltip\": [{\"field\": \"reservoir_name\", \"title\": \"Reservoir\"}, {\"field\": \"hydro_region\", \"title\": \"Region\"}, {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"title\": \"Storage\", \"format\": \".1%\"}, {\"field\": \"band\", \"title\": \"Band\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#A63A0E\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"x\": {\"datum\": 0.4}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"dx\": 4, \"dy\": 2, \"fontSize\": 11, \"color\": \"#A63A0E\"}, \"encoding\": {\"y\": {\"value\": 0}, \"x\": {\"datum\": 0.4}, \"text\": {\"value\": \"40%\"}}}]}"
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"layer\": [{\"transform\": [{\"calculate\": \"datum.level_fraction < 0.3 ? 'Critical' : datum.level_fraction < 0.4 ? 'High' : datum.level_fraction < 0.55 ? 'Elevated' : 'Normal'\", \"as\": \"band\"}], \"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 3}, \"encoding\": {\"y\": {\"field\": \"reservoir_name\", \"type\": \"nominal\", \"sort\": {\"field\": \"level_fraction\", \"order\": \"ascending\"}, \"axis\": {\"title\": null}}, \"x\": {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}}, \"color\": {\"field\": \"band\", \"type\": \"nominal\", \"title\": \"Storage band\", \"scale\": {\"domain\": [\"Normal\", \"Elevated\", \"High\", \"Critical\"], \"range\": [\"#FBE3CB\", \"#F6B67A\", \"#E57B33\", \"#A63A0E\"]}}, \"stroke\": {\"value\": \"#C9B8A6\"}, \"strokeWidth\": {\"value\": 0.6}, \"tooltip\": [{\"field\": \"reservoir_name\", \"title\": \"Reservoir\"}, {\"field\": \"hydro_region\", \"title\": \"Region\"}, {\"field\": \"level_fraction\", \"type\": \"quantitative\", \"title\": \"Storage\", \"format\": \".1%\"}, {\"field\": \"band\", \"title\": \"Band\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#A63A0E\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"x\": {\"datum\": 0.4}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"dx\": 4, \"dy\": 2, \"fontSize\": 11, \"color\": \"#A63A0E\"}, \"encoding\": {\"y\": {\"value\": 0}, \"x\": {\"datum\": 0.4}, \"text\": {\"value\": \"40%\"}}}]}"
               },
               "frame": {
                 "showTitle": true,
@@ -881,6 +850,7 @@
               "facet": {
                 "type": "wrap",
                 "fieldName": "hydro_region",
+                "displayName": "Region",
                 "scale": {
                   "type": "categorical"
                 },
@@ -1030,7 +1000,7 @@
                   },
                   {
                     "fieldName": "spill_30d_gwh",
-                    "displayName": "Spills, 30 days (GWh)",
+                    "displayName": "Spills 30 d, GWh",
                     "format": {
                       "type": "number",
                       "decimalPlaces": {

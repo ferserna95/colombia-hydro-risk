@@ -32,7 +32,7 @@ select
         case when level_fraction < 0.40 then 'low storage' end,
         case when level_percentile_for_day < 0.15 then 'storage in bottom 15% for the date' end,
         case when inflow_ratio_30d < 0.9 then 'inflows below historical mean' end,
-        case when oni >= 0.5 then 'El Nino' end,
+        case when oni >= 0.5 then 'El Niño' end,
         case when spot_to_scarcity_ratio >= 1 then 'spot price at scarcity level' end
     ) as risk_drivers
 from inputs
