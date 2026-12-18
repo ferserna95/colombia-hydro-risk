@@ -21,6 +21,7 @@ sync:
     - src/hydro_transforms/*.py
     - src/hydro_pipeline/*.py
     - src/jobs/*.py
+    - src/hydro_forecast/*.py
     - config/*.json
     - transform/**
   exclude:

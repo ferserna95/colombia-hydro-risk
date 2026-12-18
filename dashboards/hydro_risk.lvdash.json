@@ -70,6 +70,44 @@
         "LEFT JOIN fct_reservoir_daily AS y ON y.reservoir_code = r.reservoir_code AND y.obs_date = add_months(l.as_of, -12)\n",
         "ORDER BY r.level_fraction\n"
       ]
+    },
+    {
+      "name": "ds_forecast",
+      "displayName": "Storage forecast, latest",
+      "queryLines": [
+        "WITH f AS (\n",
+        "  SELECT * FROM fct_storage_forecast\n",
+        "  WHERE as_of_date = (SELECT max(as_of_date) FROM fct_storage_forecast)\n",
+        "),\n",
+        "a AS (\n",
+        "  SELECT obs_date, level_fraction FROM fct_system_daily\n",
+        "  WHERE NOT level_is_suspect\n",
+        "    AND obs_date > (SELECT date_sub(max(as_of_date), 365) FROM f)\n",
+        "    AND obs_date <= (SELECT max(as_of_date) FROM f)\n",
+        ")\n",
+        "SELECT date_format(obs_date, 'yyyy-MM-dd') AS day, date_format(obs_date, 'MMM d, yyyy') AS day_label,\n",
+        "       'Observed' AS series, level_fraction AS level_p50,\n",
+        "       CAST(NULL AS DOUBLE) AS level_p10, CAST(NULL AS DOUBLE) AS level_p90, CAST(NULL AS INT) AS horizon_days\n",
+        "FROM a\n",
+        "UNION ALL\n",
+        "SELECT DISTINCT date_format(a.obs_date, 'yyyy-MM-dd'), date_format(a.obs_date, 'MMM d, yyyy'), 'Forecast',\n",
+        "       a.level_fraction, a.level_fraction, a.level_fraction, 0\n",
+        "FROM f JOIN a ON a.obs_date = f.as_of_date\n",
+        "UNION ALL\n",
+        "SELECT date_format(target_date, 'yyyy-MM-dd'), date_format(target_date, 'MMM d, yyyy'), 'Forecast',\n",
+        "       level_p50, level_p10, level_p90, horizon_days\n",
+        "FROM f\n"
+      ]
+    },
+    {
+      "name": "ds_forecast_skill",
+      "displayName": "Forecast backtest",
+      "queryLines": [
+        "SELECT horizon_days, mae_model * 100 AS mae_model_pp, mae_persistence * 100 AS mae_persistence_pp,\n",
+        "       mae_climatology * 100 AS mae_climatology_pp, skill, coverage_80, model_version\n",
+        "FROM forecast_backtest\n",
+        "ORDER BY horizon_days\n"
+      ]
     }
   ],
   "pages": [
@@ -704,6 +742,224 @@
             "y": 21,
             "width": 6,
             "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "storage-forecast",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_forecast",
+                  "fields": [
+                    {
+                      "name": "day",
+                      "expression": "`day`"
+                    },
+                    {
+                      "name": "day_label",
+                      "expression": "`day_label`"
+                    },
+                    {
+                      "name": "series",
+                      "expression": "`series`"
+                    },
+                    {
+                      "name": "level_p50",
+                      "expression": "`level_p50`"
+                    },
+                    {
+                      "name": "level_p10",
+                      "expression": "`level_p10`"
+                    },
+                    {
+                      "name": "level_p90",
+                      "expression": "`level_p90`"
+                    },
+                    {
+                      "name": "horizon_days",
+                      "expression": "`horizon_days`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "day"
+                  },
+                  {
+                    "fieldName": "day_label"
+                  },
+                  {
+                    "fieldName": "series"
+                  },
+                  {
+                    "fieldName": "level_p50"
+                  },
+                  {
+                    "fieldName": "level_p10"
+                  },
+                  {
+                    "fieldName": "level_p90"
+                  },
+                  {
+                    "fieldName": "horizon_days"
+                  }
+                ]
+              },
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"layer\": [{\"transform\": [{\"filter\": \"datum.series == 'Forecast'\"}], \"mark\": {\"type\": \"area\", \"color\": \"#D55E00\", \"opacity\": 0.22}, \"encoding\": {\"x\": {\"field\": \"day\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%b %Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0}}, \"y\": {\"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}, \"field\": \"level_p10\"}, \"y2\": {\"field\": \"level_p90\"}}}, {\"transform\": [{\"filter\": \"datum.series == 'Observed'\"}], \"mark\": {\"type\": \"line\", \"color\": \"#0072B2\", \"strokeWidth\": 1.6}, \"encoding\": {\"x\": {\"field\": \"day\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%b %Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0}}, \"y\": {\"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}, \"field\": \"level_p50\"}, \"tooltip\": [{\"field\": \"day_label\", \"title\": \"Date\"}, {\"field\": \"series\", \"title\": \"Series\"}, {\"field\": \"level_p50\", \"type\": \"quantitative\", \"title\": \"Storage (median)\", \"format\": \".1%\"}, {\"field\": \"level_p10\", \"type\": \"quantitative\", \"title\": \"80% band from\", \"format\": \".1%\"}, {\"field\": \"level_p90\", \"type\": \"quantitative\", \"title\": \"80% band to\", \"format\": \".1%\"}]}}, {\"transform\": [{\"filter\": \"datum.series == 'Forecast'\"}], \"mark\": {\"type\": \"line\", \"color\": \"#D55E00\", \"strokeWidth\": 2, \"strokeDash\": [5, 3], \"point\": {\"filled\": true, \"size\": 40, \"color\": \"#D55E00\"}}, \"encoding\": {\"x\": {\"field\": \"day\", \"type\": \"temporal\", \"scale\": {\"type\": \"utc\"}, \"axis\": {\"format\": \"%b %Y\", \"title\": null, \"grid\": false, \"labelAngle\": 0}}, \"y\": {\"type\": \"quantitative\", \"scale\": {\"domain\": [0, 1]}, \"axis\": {\"format\": \"%\", \"title\": \"Storage, % of capacity\"}, \"field\": \"level_p50\"}, \"tooltip\": [{\"field\": \"day_label\", \"title\": \"Date\"}, {\"field\": \"series\", \"title\": \"Series\"}, {\"field\": \"level_p50\", \"type\": \"quantitative\", \"title\": \"Storage (median)\", \"format\": \".1%\"}, {\"field\": \"level_p10\", \"type\": \"quantitative\", \"title\": \"80% band from\", \"format\": \".1%\"}, {\"field\": \"level_p90\", \"type\": \"quantitative\", \"title\": \"80% band to\", \"format\": \".1%\"}]}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#E57B33\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.4}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#E57B33\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.4}, \"text\": {\"value\": \"40%: high risk\"}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"rule\", \"color\": \"#A63A0E\", \"strokeDash\": [5, 4], \"strokeWidth\": 1.2}, \"encoding\": {\"y\": {\"datum\": 0.3}}}, {\"transform\": [{\"aggregate\": [{\"op\": \"count\", \"as\": \"_n\"}]}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"bottom\", \"dx\": 4, \"dy\": -3, \"fontSize\": 11, \"color\": \"#A63A0E\"}, \"encoding\": {\"x\": {\"value\": 0}, \"y\": {\"datum\": 0.3}, \"text\": {\"value\": \"30%: critical\"}}}, {\"transform\": [{\"filter\": \"datum.series == 'Forecast'\"}, {\"filter\": \"datum.horizon_days == 56\"}, {\"calculate\": \"'In 8 weeks (' + datum.day_label + '): ' + format(datum.level_p50, '.0%') + ' (80% band ' + format(datum.level_p10, '.0%') + ' to ' + format(datum.level_p90, '.0%') + ')'\", \"as\": \"_lbl\"}], \"mark\": {\"type\": \"text\", \"align\": \"left\", \"baseline\": \"top\", \"fontSize\": 12, \"fontWeight\": 600, \"color\": \"#8592A0\"}, \"encoding\": {\"x\": {\"value\": 6}, \"y\": {\"value\": 6}, \"text\": {\"field\": \"_lbl\"}}}]}"
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Storage outlook: last 12 months and the next 8 weeks",
+                "showDescription": true,
+                "description": "Blue: observed. Orange: forecast median with its 80% band, from a model retrained weekly and checked against simple baselines (table at right). Analytical estimate, not an XM forecast."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 27,
+            "width": 8,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "forecast-skill",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_forecast_skill",
+                  "fields": [
+                    {
+                      "name": "horizon_days",
+                      "expression": "`horizon_days`"
+                    },
+                    {
+                      "name": "mae_model_pp",
+                      "expression": "`mae_model_pp`"
+                    },
+                    {
+                      "name": "mae_climatology_pp",
+                      "expression": "`mae_climatology_pp`"
+                    },
+                    {
+                      "name": "mae_persistence_pp",
+                      "expression": "`mae_persistence_pp`"
+                    },
+                    {
+                      "name": "skill",
+                      "expression": "`skill`"
+                    },
+                    {
+                      "name": "coverage_80",
+                      "expression": "`coverage_80`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "How good is the forecast",
+                "showDescription": true,
+                "description": "Backtest 2010 to last year, each year predicted only with earlier data. Error = mean absolute error in storage percentage points."
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "horizon_days",
+                    "displayName": "Days ahead",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "mae_model_pp",
+                    "displayName": "Model error, pp",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "mae_climatology_pp",
+                    "displayName": "Seasonal average, pp",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "mae_persistence_pp",
+                    "displayName": "No change, pp",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "skill",
+                    "displayName": "Gain vs best baseline",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "coverage_80",
+                    "displayName": "Inside 80% band",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 27,
+            "width": 4,
+            "height": 7
           }
         }
       ]

@@ -46,6 +46,24 @@ EventBridge Scheduler ─> AWS Lambda (Python extractors) ─┬─> S3 raw arch
 
 The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).
 
+## Storage forecast
+A `forecast` task at the end of the daily job predicts national storage 7, 14, 28, 42 and 56 days ahead
+([src/hydro_forecast](src/hydro_forecast/model.py), [ADR 0012](docs/adr/0012-storage-forecast-with-mlflow.md)):
+- Quantile gradient boosting (scikit-learn) on features known that day: storage and its recent change, inflows
+  against normal over 7/30/90 days, the ONI lagged by its publication delay, and the season.
+- Backtest 2010-2025, each year predicted only with earlier data. Mean absolute error in storage percentage points:
+
+  | Days ahead | Model | Seasonal average | No change | 80% band coverage |
+  |---|---|---|---|---|
+  | 7 | 1.0 | 1.1 | 1.6 | 82% |
+  | 28 | 2.8 | 3.0 | 5.3 | 78% |
+  | 56 | 4.3 | 4.9 | 9.4 | 78% |
+
+  The band is widened with conformal calibration from earlier years' errors, so it holds about 80% of outcomes.
+- Every run is tracked in MLflow; the model is registered in Unity Catalog (`hydro.gold.storage_forecast`) and the
+  `prod` alias moves only when a new version beats both baselines at every horizon. Retrained weekly, scored daily
+  into `hydro.gold.fct_storage_forecast`.
+
 ## Dashboard
 An AI/BI dashboard on the Gold tables ([dashboards/hydro_risk.lvdash.json](dashboards/hydro_risk.lvdash.json)),
 deployed with the bundle:
@@ -53,6 +71,8 @@ deployed with the bundle:
   against the scarcity price, today's risk level with the rules that fired, and the history since 2000 (storage,
   days per risk level and year, prices, inflows, ENSO).
 - **Reservoirs**: latest level of each reservoir, storage by hydrological region, and a detail table.
+- **Storage outlook**: national storage 1 to 8 weeks ahead with an 80% band, next to a backtest table that compares
+  the model with two simple baselines.
 - Global filters for period and hydrological region.
 - **Ask Genie**: a Genie space on the same Gold tables answers questions in plain language (for example, "Which
   reservoirs are below 40% of capacity right now?"). Its definition, with column descriptions, rules and example SQL,
@@ -97,6 +117,7 @@ in Databricks instead.
 
 ## Project layout
 ```
+src/hydro_forecast/    storage forecast: features, quantile models, backtest, MLflow wrapper
 src/hydro_ingest/      extractors: xm, simem, ideam, noaa; HTTP retries; local and volume sinks
 src/hydro_transforms/  Silver transforms (PySpark)
 src/hydro_pipeline/    Lakeflow pipeline: Auto Loader Bronze, AUTO CDC and materialized-view Silver

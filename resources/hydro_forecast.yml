@@ -1,0 +1,12 @@
+# Storage forecast (ADR 0012): MLflow experiment and the Unity Catalog model the daily job trains and scores.
+resources:
+  experiments:
+    storage_forecast_experiment:
+      name: /Users/${workspace.current_user.userName}/colombia-hydro-risk/storage-forecast
+
+  registered_models:
+    storage_forecast_model:
+      name: storage_forecast
+      catalog_name: ${var.catalog}
+      schema_name: gold
+      comment: National reservoir storage 7-56 days ahead, quantile gradient boosting (ADR 0012).

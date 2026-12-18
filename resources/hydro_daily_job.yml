@@ -2,7 +2,7 @@ resources:
   jobs:
     hydro_daily:
       name: hydro-daily
-      description: Extract XM, SIMEM and NOAA into the raw volume, refresh Bronze/Silver, then rebuild and test Gold with dbt.
+      description: Extract XM, SIMEM and NOAA into the raw volume, refresh Bronze/Silver, rebuild and test Gold with dbt, then forecast storage.
       schedule:
         # 07:00 in Bogota; XM publishes the previous day overnight.
         quartz_cron_expression: "0 0 7 * * ?"
@@ -41,10 +41,28 @@ resources:
             commands:
               - dbt build
 
+        - task_key: forecast
+          depends_on:
+            - task_key: dbt_gold
+          environment_key: forecast
+          spark_python_task:
+            python_file: ../src/jobs/forecast.py
+            parameters:
+              - ${var.catalog}
+              - ${workspace.file_path}/src
+              - ${resources.experiments.storage_forecast_experiment.name}
+              - "7"
+
       environments:
         - environment_key: ingest
           spec:
             environment_version: "2"
+        - environment_key: forecast
+          spec:
+            environment_version: "2"
+            dependencies:
+              - mlflow>=3.1,<4
+              - scikit-learn==1.8.0
         - environment_key: dbt
           spec:
             environment_version: "2"
