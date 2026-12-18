@@ -29,38 +29,38 @@ The full backfill is about 3.6 million records (480 MB raw), checked for complet
 
 ## Architecture
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '16px', 'lineColor': '#7A848D', 'clusterBkg': '#FFFFFF', 'clusterBorder': '#C9D1D9', 'titleColor': '#1B2733', 'edgeLabelBackground': '#FFFFFF'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'lineColor': '#7A848D', 'clusterBkg': '#FFFFFF', 'clusterBorder': '#C9D1D9', 'titleColor': '#1B2733', 'edgeLabelBackground': '#FFFFFF'}, 'flowchart': {'wrappingWidth': 400}}}%%
 flowchart TB
-    XM["<b>XM API</b><br/>storage · inflows<br/>demand · since 2000"]
+    XM["<b>XM API</b><br/>storage, inflows,<br/>demand since 2000"]
     SIMEM["<b>SIMEM</b><br/>spot and<br/>scarcity prices"]
-    NOAA["<b>NOAA</b><br/>Oceanic Niño<br/>Index"]
+    NOAA["<b>NOAA</b><br/>El Niño index<br/>(ONI)"]
     IDEAM["<b>IDEAM</b><br/>rain and rivers<br/><i>sample only</i>"]
 
-    subgraph DBX["Databricks Free Edition · job hydro-daily · every day 07:00 Bogotá · $0"]
-        ING["<b>Extract</b> · Python, last 10 days"]
-        VOL[("<b>Raw</b> · JSON envelopes in a UC volume")]
-        BR["<b>Bronze</b> · Auto Loader"]
-        SI["<b>Silver</b> · Lakeflow pipeline with expectations"]
-        GO["<b>Gold</b> · dbt, 38 tests · daily risk level"]
-        FC["<b>Forecast</b> · 1-8 weeks, 80% band<br/>MLflow · Unity Catalog model @prod"]
+    subgraph DBX["Databricks Free Edition: job hydro-daily, 07:00 Bogotá, $0"]
+        ING["<b>Extract</b><br/>Python, last 10 days"]
+        VOL[("<b>Raw</b><br/>JSON in a volume")]
+        BR["<b>Bronze</b><br/>Auto Loader"]
+        SI["<b>Silver</b><br/>Lakeflow + expectations"]
+        GO["<b>Gold</b><br/>dbt, 38 tests<br/>daily risk level"]
+        FC["<b>Forecast</b><br/>1 to 8 weeks<br/>MLflow, model @prod"]
         ING --> VOL --> BR --> SI --> GO --> FC
     end
 
-    DASH["<b>AI/BI dashboard</b><br/>risk today · history · outlook"]
+    DASH["<b>AI/BI dashboard</b><br/>risk, history,<br/>outlook"]
     GEN["<b>Genie</b><br/>questions in<br/>plain language"]
 
-    GHA["<b>GitHub Actions</b><br/>CI on every push<br/>lint · tests · dbt · Terraform"]
-    AWS["<b>AWS</b> · Terraform ready<br/>EventBridge · Lambda · S3 · Athena<br/><i>not applied · ~$0.02/month</i>"]
+    GHA["<b>GitHub Actions</b><br/>CI on every push"]
+    AWS["<b>AWS</b>, in Terraform<br/>Lambda, S3, Athena<br/><i>not applied yet</i>"]
 
     XM --> ING
     SIMEM --> ING
     NOAA --> ING
     IDEAM -.-> VOL
     GO --> GEN
-    FC --> DASH
     GO --> DASH
-    GHA -. "tests" .-> DBX
-    AWS -. "alternative ingestion" .-> VOL
+    FC --> DASH
+    GHA -. tests .-> DBX
+    AWS -. "alternative<br/>ingestion" .-> VOL
 
     classDef source fill:#EEF4FB,stroke:#0072B2,color:#1B2733
     classDef raw fill:#F4F1EC,stroke:#8C7B66,color:#1B2733
