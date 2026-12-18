@@ -28,15 +28,60 @@ rationing becomes possible. This project measures that risk every day.
 The full backfill is about 3.6 million records (480 MB raw), checked for completeness window by window.
 
 ## Architecture
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'Inter, Segoe UI, sans-serif', 'fontSize': '16px', 'lineColor': '#7A848D', 'clusterBkg': '#FFFFFF', 'clusterBorder': '#C9D1D9', 'titleColor': '#1B2733', 'edgeLabelBackground': '#FFFFFF'}}}%%
+flowchart TB
+    XM["<b>XM API</b><br/>storage · inflows<br/>demand · since 2000"]
+    SIMEM["<b>SIMEM</b><br/>spot and<br/>scarcity prices"]
+    NOAA["<b>NOAA</b><br/>Oceanic Niño<br/>Index"]
+    IDEAM["<b>IDEAM</b><br/>rain and rivers<br/><i>sample only</i>"]
+
+    subgraph DBX["Databricks Free Edition · job hydro-daily · every day 07:00 Bogotá · $0"]
+        ING["<b>Extract</b> · Python, last 10 days"]
+        VOL[("<b>Raw</b> · JSON envelopes in a UC volume")]
+        BR["<b>Bronze</b> · Auto Loader"]
+        SI["<b>Silver</b> · Lakeflow pipeline with expectations"]
+        GO["<b>Gold</b> · dbt, 38 tests · daily risk level"]
+        FC["<b>Forecast</b> · 1-8 weeks, 80% band<br/>MLflow · Unity Catalog model @prod"]
+        ING --> VOL --> BR --> SI --> GO --> FC
+    end
+
+    DASH["<b>AI/BI dashboard</b><br/>risk today · history · outlook"]
+    GEN["<b>Genie</b><br/>questions in<br/>plain language"]
+
+    GHA["<b>GitHub Actions</b><br/>CI on every push<br/>lint · tests · dbt · Terraform"]
+    AWS["<b>AWS</b> · Terraform ready<br/>EventBridge · Lambda · S3 · Athena<br/><i>not applied · ~$0.02/month</i>"]
+
+    XM --> ING
+    SIMEM --> ING
+    NOAA --> ING
+    IDEAM -.-> VOL
+    GO --> GEN
+    FC --> DASH
+    GO --> DASH
+    GHA -. "tests" .-> DBX
+    AWS -. "alternative ingestion" .-> VOL
+
+    classDef source fill:#EEF4FB,stroke:#0072B2,color:#1B2733
+    classDef raw fill:#F4F1EC,stroke:#8C7B66,color:#1B2733
+    classDef bronze fill:#F6E3D1,stroke:#B0703A,color:#1B2733
+    classDef silver fill:#ECEFF2,stroke:#8592A0,color:#1B2733
+    classDef gold fill:#FBEFC8,stroke:#C9A227,color:#1B2733
+    classDef ml fill:#FDE7D6,stroke:#D55E00,color:#1B2733
+    classDef use fill:#E3F2EC,stroke:#009E73,color:#1B2733
+    classDef planned fill:#FFFFFF,stroke:#9AA5B1,stroke-dasharray:5 4,color:#5F6B76
+    class XM,SIMEM,NOAA source
+    class IDEAM,AWS planned
+    class ING,VOL raw
+    class BR bronze
+    class SI silver
+    class GO gold
+    class FC ml
+    class DASH,GEN use
+    class GHA silver
 ```
-EventBridge Scheduler ─> AWS Lambda (Python extractors) ─┬─> S3 raw archive ─> Athena (ad hoc SQL)
-                                                         └─> Unity Catalog volume (raw envelopes)
-                                                                   │ Auto Loader
-                                                                   v
-                                     Bronze ─> Silver (Lakeflow + expectations) ─> Gold (dbt)
-                                                                   │
-                                                  AI/BI dashboard · Genie · MLflow forecast
-```
+Solid boxes and arrows run every day; dashed ones are ready or partial and not running yet. Colors follow the lakehouse layers.
+
 - **Today the daily extraction runs inside Databricks**: the `hydro-daily` job (07:00 Bogotá) extracts XM, SIMEM and
   NOAA into the volume, refreshes Bronze/Silver and rebuilds Gold ([ADR 0011](docs/adr/0011-daily-extraction-in-databricks-job.md)).
 - **AWS** is ready to take over ingestion and keep the long-term raw archive: Lambda, EventBridge Scheduler, S3,
