@@ -25,7 +25,7 @@ rationing becomes possible. This project measures that risk every day.
 |--------|------|-------|
 | [XM](https://www.xm.com.co/) API | Reservoir level, inflows, spills, demand (15 daily metrics) | 2000 |
 | [SIMEM](https://www.simem.co/) | Reservoir storage and spills, hourly spot price, scarcity price | 2013 |
-| [IDEAM](https://www.datos.gov.co/) (CC BY-SA 4.0) | Rain and river level per station | 2001-2003 |
+| [IDEAM](https://www.datos.gov.co/) (CC BY-SA 4.0) | Rain per station: evaluated and not integrated ([ADR 0013](docs/adr/0013-ideam-rain-in-reservoir-basins.md)) | - |
 | [NOAA CPC](https://www.cpc.ncep.noaa.gov/) | Oceanic Niño Index | 1950 |
 
 The full backfill is about 3.6 million records (480 MB raw), checked for completeness window by window.
@@ -37,7 +37,6 @@ flowchart TB
     XM["<b>XM API</b><br/>storage, inflows,<br/>demand since 2000"]
     SIMEM["<b>SIMEM</b><br/>spot and<br/>scarcity prices"]
     NOAA["<b>NOAA</b><br/>El Niño index<br/>(ONI)"]
-    IDEAM["<b>IDEAM</b><br/>rain and rivers<br/><i>sample only</i>"]
 
     subgraph DBX["Databricks Free Edition: job hydro-daily, 07:00 Bogotá, $0"]
         ING["<b>Extract</b><br/>Python, last 10 days"]
@@ -58,7 +57,6 @@ flowchart TB
     XM --> ING
     SIMEM --> ING
     NOAA --> ING
-    IDEAM -.-> VOL
     GO --> GEN
     GO --> DASH
     FC --> DASH
@@ -74,7 +72,7 @@ flowchart TB
     classDef use fill:#E3F2EC,stroke:#009E73,color:#1B2733
     classDef planned fill:#FFFFFF,stroke:#9AA5B1,stroke-dasharray:5 4,color:#5F6B76
     class XM,SIMEM,NOAA source
-    class IDEAM,AWS planned
+    class AWS planned
     class ING,VOL raw
     class BR bronze
     class SI silver
@@ -83,7 +81,7 @@ flowchart TB
     class DASH,GEN use
     class GHA silver
 ```
-Solid boxes and arrows run every day; dashed ones are ready or partial and not running yet. Colors follow the lakehouse layers.
+Solid boxes and arrows run every day; dashed ones are ready but not running yet. Colors follow the lakehouse layers.
 
 - **Today the daily extraction runs inside Databricks**: the `hydro-daily` job (07:00 Bogotá) extracts XM, SIMEM and
   NOAA into the volume, refreshes Bronze/Silver and rebuilds Gold ([ADR 0011](docs/adr/0011-daily-extraction-in-databricks-job.md)).
