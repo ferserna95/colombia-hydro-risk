@@ -29,7 +29,8 @@ AWS Budgets ── email at 50% / 100% of $1 and at forecast > $1
 Not used on purpose: NAT gateways, EC2, RDS, Redshift, Glue jobs, Kinesis, KMS customer keys, Secrets Manager.
 
 ## Deploy (owner only)
-Deployed on 2026-12-20 (27 resources, us-east-2). The account already had the GitHub OIDC provider, so
+Deployed on 2026-12-20 (27 resources, us-east-2); the raw backfill (XM 2000+, SIMEM 2013+, 492 MB) was synced
+to S3 the same day. The account already had the GitHub OIDC provider, so
 `terraform.tfvars` sets `create_github_oidc_provider = false` and the deploy role reuses it.
 
 Every apply is reviewed and approved by the owner. Nothing here changes the account's plan.

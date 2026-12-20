@@ -69,6 +69,7 @@ resource "aws_glue_catalog_table" "simem_raw" {
     }
     columns {
       # Each dataset has its own columns, so records are read as string maps and cast in SQL.
+      # The JSON SerDe lowercases keys: SIMEM's "FechaHora" is r['fechahora'].
       name = "result"
       type = "struct<records:array<map<string,string>>>"
     }
@@ -117,16 +118,16 @@ resource "aws_athena_named_query" "spot_vs_scarcity" {
   database    = aws_glue_catalog_database.raw.name
   query       = <<-SQL
     WITH spot AS (
-      SELECT date_trunc('month', CAST(substr(r['FechaHora'], 1, 10) AS date)) AS month,
-             avg(CAST(r['Valor'] AS double)) AS spot_cop_kwh
+      SELECT date_trunc('month', CAST(substr(r['fechahora'], 1, 10) AS date)) AS month,
+             avg(CAST(r['valor'] AS double)) AS spot_cop_kwh
       FROM simem_raw CROSS JOIN UNNEST(result.records) AS t(r)
-      WHERE dataset = 'precio_bolsa_horario' AND r['CodigoVariable'] = 'PB_Nal' AND r['Version'] = 'TXF'
+      WHERE dataset = 'precio_bolsa_horario' AND r['codigovariable'] = 'PB_Nal' AND r['version'] = 'TXF'
       GROUP BY 1
     ),
     scarcity AS (
-      SELECT CAST(r['Fecha'] AS date) AS month, max(CAST(r['Valor'] AS double)) AS scarcity_cop_kwh
+      SELECT CAST(r['fecha'] AS date) AS month, max(CAST(r['valor'] AS double)) AS scarcity_cop_kwh
       FROM simem_raw CROSS JOIN UNNEST(result.records) AS t(r)
-      WHERE dataset = 'precio_escasez' AND r['CodigoVariable'] IN ('PrecioEscasez', 'PrecioEscasezSuperior')
+      WHERE dataset = 'precio_escasez' AND r['codigovariable'] IN ('PrecioEscasez', 'PrecioEscasezSuperior')
       GROUP BY 1
     )
     SELECT month, round(spot_cop_kwh, 1) AS spot, round(scarcity_cop_kwh, 1) AS scarcity,
