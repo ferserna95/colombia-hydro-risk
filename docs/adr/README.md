@@ -19,3 +19,4 @@ A decision is never edited after it is accepted; a new ADR supersedes it.
 | [0011](0011-daily-extraction-in-databricks-job.md) | Daily extraction runs as the first task of the Databricks job | Accepted |
 | [0012](0012-storage-forecast-with-mlflow.md) | National storage forecast: quantile gradient boosting, tracked in MLflow, judged against baselines | Accepted |
 | [0013](0013-ideam-rain-in-reservoir-basins.md) | IDEAM rain in the reservoir basins is not integrated (measured coverage and value) | Rejected |
+| [0014](0014-aws-lambda-is-the-single-ingestion.md) | The AWS Lambda is the single daily ingestion; alarm on failures, dbt test on stale data | Accepted |

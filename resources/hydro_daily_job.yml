@@ -2,9 +2,9 @@ resources:
   jobs:
     hydro_daily:
       name: hydro-daily
-      description: Extract XM, SIMEM and NOAA into the raw volume, refresh Bronze/Silver, rebuild and test Gold with dbt, then forecast storage.
+      description: Refresh Bronze/Silver from the files the AWS Lambda landed (ADR 0014), rebuild and test Gold with dbt, then forecast storage.
       schedule:
-        # 07:00 in Bogota; XM publishes the previous day overnight.
+        # 07:00 in Bogota, after the Lambda extractions at 06:00-06:30.
         quartz_cron_expression: "0 0 7 * * ?"
         timezone_id: America/Bogota
         pause_status: UNPAUSED
@@ -14,17 +14,7 @@ resources:
           - ${workspace.current_user.userName}
         no_alert_for_skipped_runs: true
       tasks:
-        - task_key: ingest_raw
-          environment_key: ingest
-          spark_python_task:
-            python_file: ../src/jobs/ingest_daily.py
-            parameters:
-              - /Volumes/${var.catalog}/raw/landing
-              - ${workspace.file_path}/src
-
         - task_key: refresh_bronze_silver
-          depends_on:
-            - task_key: ingest_raw
           pipeline_task:
             pipeline_id: ${resources.pipelines.hydro_bronze_silver.id}
 
@@ -54,9 +44,6 @@ resources:
               - "7"
 
       environments:
-        - environment_key: ingest
-          spec:
-            environment_version: "2"
         - environment_key: forecast
           spec:
             environment_version: "2"

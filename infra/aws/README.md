@@ -30,7 +30,9 @@ Not used on purpose: NAT gateways, EC2, RDS, Redshift, Glue jobs, Kinesis, KMS c
 
 ## Deploy (owner only)
 Deployed on 2026-12-20 (27 resources, us-east-2); the raw backfill (XM 2000+, SIMEM 2013+, 492 MB) was synced
-to S3 the same day. The account already had the GitHub OIDC provider, so
+to S3 the same day. The Databricks token (scopes: `files` full access, `unity-catalog` read; one year) is in
+SSM, so the Lambda also feeds the volume and is the only daily ingestion (ADR 0014). Failed runs email the
+owner through the `colombia-hydro-risk-alerts` SNS topic, once its confirmation link is clicked. The account already had the GitHub OIDC provider, so
 `terraform.tfvars` sets `create_github_oidc_provider = false` and the deploy role reuses it.
 
 Every apply is reviewed and approved by the owner. Nothing here changes the account's plan.

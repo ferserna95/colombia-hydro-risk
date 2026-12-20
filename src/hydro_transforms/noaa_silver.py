@@ -17,10 +17,17 @@ ROW = r"^\s*([A-Z]{3})\s+(\d{4})\s+(-?[\d.]+)\s+(-?[\d.]+)\s*$"
 
 
 def oni(snapshots: DataFrame) -> DataFrame:
-    """``snapshots`` has ``raw`` (whole file text) and ``source_file``; files are named by extraction date."""
-    newest = Window.orderBy(F.col("source_file").desc())
+    """``snapshots`` has ``raw`` (whole file text) and ``source_file``; files are named by extraction date.
+
+    A file downloaded twice the same day is the same key read twice by Auto Loader, so exactly one row is kept:
+    the newest file name, then the newest ingestion.
+    """
+    order = [F.col("source_file").desc()]
+    if "ingested_at" in snapshots.columns:
+        order.append(F.col("ingested_at").desc())
+    newest = Window.orderBy(*order)
     lines = (
-        snapshots.withColumn("_rank", F.dense_rank().over(newest))
+        snapshots.withColumn("_rank", F.row_number().over(newest))
         .filter("_rank = 1")
         .select(F.explode(F.split("raw", r"\r?\n")).alias("line"))
         .filter(F.col("line").rlike(ROW))

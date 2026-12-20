@@ -22,3 +22,8 @@ output "athena_workgroup" {
   description = "Athena workgroup with the scan limit and saved queries"
   value       = aws_athena_workgroup.hydro.name
 }
+
+output "alerts_topic" {
+  description = "SNS topic that emails extractor failures"
+  value       = aws_sns_topic.alerts.arn
+}

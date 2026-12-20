@@ -4,7 +4,7 @@ import json
 import os
 import shutil
 import sys
-from datetime import date
+from datetime import date, datetime
 
 import pytest
 
@@ -190,3 +190,19 @@ def test_oni_uses_the_newest_snapshot_and_labels_phases(spark):
     rows = {r["season"]: r for r in noaa_silver.oni(snaps).collect()}
     assert rows["SON"]["oni"] == 2.73 and rows["SON"]["phase"] == "el_nino"
     assert rows["ASO"]["phase"] == "la_nina" and rows["SON"]["season_center"] == date(2026, 10, 1)
+
+
+def test_oni_keeps_one_copy_when_the_same_file_is_ingested_twice(spark):
+    from hydro_transforms import noaa_silver
+
+    first = " SEAS  YR   TOTAL   ANOM\n  SON 2026  29.00   1.00\n"
+    again = " SEAS  YR   TOTAL   ANOM\n  SON 2026  29.10   1.10\n"
+    snaps = spark.createDataFrame(
+        [
+            (first, "noaa/oni/2026-12-20.txt", datetime(2026, 12, 20, 12, 4)),
+            (again, "noaa/oni/2026-12-20.txt", datetime(2026, 12, 20, 18, 28)),
+        ],
+        "raw string, source_file string, ingested_at timestamp",
+    )
+    rows = noaa_silver.oni(snaps).collect()
+    assert len(rows) == 1 and rows[0]["oni"] == 1.10

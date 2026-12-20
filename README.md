@@ -38,33 +38,35 @@ flowchart TB
     SIMEM["<b>SIMEM</b><br/>spot and<br/>scarcity prices"]
     NOAA["<b>NOAA</b><br/>El Niño index<br/>(ONI)"]
 
-    subgraph DBX["Databricks Free Edition: job hydro-daily, 07:00 Bogotá, $0"]
-        ING["<b>Extract</b><br/>Python, last 10 days"]
+    subgraph AWSG["AWS, Terraform, about $0.02/month"]
+        LAM["<b>Lambda</b><br/>06:00 Bogotá, last 10 days<br/>alarm on failure"]
+        S3[("<b>S3</b><br/>raw archive<br/>since 2000")]
+        ATH["<b>Athena</b><br/>SQL on raw JSON"]
+        LAM --> S3 --> ATH
+    end
+
+    subgraph DBX["Databricks Free Edition, 07:00, $0"]
         VOL[("<b>Raw</b><br/>JSON in a volume")]
         BR["<b>Bronze</b><br/>Auto Loader"]
         SI["<b>Silver</b><br/>Lakeflow + expectations"]
-        GO["<b>Gold</b><br/>dbt, 38 tests<br/>daily risk level"]
+        GO["<b>Gold</b><br/>dbt, 39 tests<br/>daily risk level"]
         FC["<b>Forecast</b><br/>1 to 8 weeks<br/>MLflow, model @prod"]
-        ING --> VOL --> BR --> SI --> GO --> FC
+        VOL --> BR --> SI --> GO --> FC
     end
 
     DASH["<b>AI/BI dashboard</b><br/>risk, history,<br/>outlook"]
     GEN["<b>Genie</b><br/>questions in<br/>plain language"]
 
     GHA["<b>GitHub Actions</b><br/>CI on every push"]
-    AWS["<b>AWS</b>, Terraform<br/>Lambda 06:00 → S3<br/>archive, Athena SQL"]
 
-    XM --> ING
-    SIMEM --> ING
-    NOAA --> ING
+    XM --> LAM
+    SIMEM --> LAM
+    NOAA --> LAM
+    LAM --> VOL
     GO --> GEN
     GO --> DASH
     FC --> DASH
     GHA -. tests .-> DBX
-    XM --> AWS
-    SIMEM --> AWS
-    NOAA --> AWS
-    AWS -. "next: feed<br/>the volume" .-> VOL
 
     classDef source fill:#EEF4FB,stroke:#0072B2,color:#1B2733
     classDef raw fill:#F4F1EC,stroke:#8C7B66,color:#1B2733
@@ -75,8 +77,8 @@ flowchart TB
     classDef use fill:#E3F2EC,stroke:#009E73,color:#1B2733
     classDef aws fill:#FFF4E5,stroke:#FF9900,color:#1B2733
     class XM,SIMEM,NOAA source
-    class AWS aws
-    class ING,VOL raw
+    class LAM,S3,ATH aws
+    class VOL raw
     class BR bronze
     class SI silver
     class GO gold
@@ -84,16 +86,16 @@ flowchart TB
     class DASH,GEN use
     class GHA silver
 ```
-Solid boxes and arrows run every day; dashed ones are ready but not running yet. Colors follow the lakehouse layers.
+Everything shown runs every day. Colors follow the lakehouse layers.
 
-- **Today the daily extraction runs inside Databricks**: the `hydro-daily` job (07:00 Bogotá) extracts XM, SIMEM and
-  NOAA into the volume, refreshes Bronze/Silver and rebuilds Gold ([ADR 0011](docs/adr/0011-daily-extraction-in-databricks-job.md)).
-- **AWS keeps the long-term raw archive**, outside the Databricks workspace: EventBridge Scheduler runs a Lambda
-  every morning that lands XM, SIMEM and NOAA in S3 (versioned, encrypted, TLS-only), and Athena queries the raw
-  JSON through the Glue Data Catalog with a 1 GiB per-query scan limit. IAM roles are least-privilege, GitHub
-  Actions deploys through OIDC (no stored keys), and a $1 budget alerts on any spend. All of it is Terraform
-  ([infra/aws](infra/aws/README.md)); deployed 2026-12-20, expected cost about $0.02/month. Once a Databricks token
-  is stored in SSM the Lambda also feeds the volume and the extraction task leaves the Databricks job.
+- **AWS does the ingestion and keeps the long-term archive** ([ADR 0014](docs/adr/0014-aws-lambda-is-the-single-ingestion.md)):
+  EventBridge Scheduler runs a Lambda every morning that lands XM, SIMEM and NOAA in S3 (versioned, encrypted,
+  TLS-only) and in the Databricks volume through the Files API, with a scoped token kept in SSM. Athena queries the
+  raw JSON through the Glue Data Catalog with a 1 GiB per-query scan limit. A CloudWatch alarm emails any failed
+  run, IAM roles are least-privilege, GitHub Actions deploys through OIDC (no stored keys), and a $1 budget alerts
+  on any spend. All of it is Terraform ([infra/aws](infra/aws/README.md)); about $0.02/month.
+- **Databricks then processes it at 07:00**: the `hydro-daily` job refreshes Bronze/Silver, rebuilds and tests Gold,
+  and forecasts storage. A dbt test fails the run if the newest data is more than three days old.
 - **Databricks Free Edition** does the processing and analytics. **GitHub Actions** runs CI and deploys the Lambda.
 
 The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).

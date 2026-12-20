@@ -1,4 +1,4 @@
-"""Daily extraction run by the hydro-daily job on Databricks serverless compute.
+"""Manual fallback for the daily extraction on Databricks serverless compute (ADR 0014: the AWS Lambda does it daily).
 
 Lands the last days of XM and SIMEM (both revise recent values) and a fresh NOAA ONI snapshot in the raw volume.
 Arguments: the volume path (e.g. /Volumes/hydro/raw/landing) and the bundle's src/ folder. Serverless runs this
