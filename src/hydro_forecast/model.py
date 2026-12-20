@@ -24,6 +24,8 @@ FEATURES = [
     "doy_cos",
 ]
 ONI_PUBLICATION_LAG_DAYS = 60
+# Features whose range can move outside the training data (day of year cannot).
+DRIFT_FEATURES = [f for f in FEATURES if not f.startswith("doy_")]
 MODEL_PARAMS = {"max_iter": 300, "learning_rate": 0.05, "max_leaf_nodes": 15, "min_samples_leaf": 40}
 
 
@@ -116,12 +118,18 @@ class StorageForecaster:
 
 
 def backtest(
-    features: pd.DataFrame, years: list[int], horizons: tuple[int, ...] = HORIZONS, widening_out: dict | None = None
+    features: pd.DataFrame,
+    years: list[int],
+    horizons: tuple[int, ...] = HORIZONS,
+    widening_out: dict | None = None,
+    predictions_out: list | None = None,
 ) -> pd.DataFrame:
     """Expanding-window backtest: for each year, train on targets dated before Jan 1, test on that year.
 
     If ``widening_out`` is given, it receives per horizon the 80th percentile of all out-of-sample band misses:
     the conformal widening to apply to a model trained on all the data.
+    If ``predictions_out`` is given, it receives one frame per year and horizon with the day-by-day forecasts
+    (the hindcast), their band widened only with earlier years' errors, as a live forecast would have been.
     """
     results = []
     scores: dict[int, list[np.ndarray]] = {h: [] for h in horizons}
@@ -146,6 +154,21 @@ def backtest(
             earlier = np.concatenate(scores[h]) if scores[h] else None
             widen = float(np.quantile(earlier, 0.8)) if earlier is not None else np.nan
             scores[h].append(np.maximum(lo - a, a - hi))
+            if predictions_out is not None:
+                w = 0.0 if np.isnan(widen) else widen
+                predictions_out.append(
+                    pd.DataFrame(
+                        {
+                            "as_of_date": test.index,
+                            "horizon_days": h,
+                            "target_date": test.index + pd.Timedelta(days=h),
+                            "level_p10": np.clip(p["level_p10"].to_numpy() - w, 0.0, 1.05),
+                            "level_p50": p["level_p50"].to_numpy(),
+                            "level_p90": np.clip(p["level_p90"].to_numpy() + w, 0.0, 1.05),
+                            "test_year": year,
+                        }
+                    )
+                )
             results.append(
                 {
                     "year": year,
@@ -181,3 +204,29 @@ def summarize(bt: pd.DataFrame) -> pd.DataFrame:
     g["n_days"] = bt.groupby("horizon_days")["n_days"].sum()
     g["skill"] = 1 - g["mae_model"] / g[["mae_persistence", "mae_climatology"]].min(axis=1)
     return g.reset_index()
+
+
+def feature_drift(features: pd.DataFrame, train_end: pd.Timestamp, day: pd.Timestamp) -> pd.DataFrame:
+    """Place each drift-prone feature of ``day`` in the distribution of the training rows (up to ``train_end``).
+
+    A value below the 1st or above the 99th training percentile is flagged: tree models cannot extrapolate, so the
+    forecast then rests on the edge of what the model has seen.
+    """
+    train = features.loc[features.index <= train_end, DRIFT_FEATURES]
+    today = features.loc[day, DRIFT_FEATURES]
+    rows = []
+    for f in DRIFT_FEATURES:
+        ref = train[f].dropna()
+        value = today[f]
+        lo, hi = float(ref.quantile(0.01)), float(ref.quantile(0.99))
+        rows.append(
+            {
+                "feature": f,
+                "value": float(value) if pd.notna(value) else np.nan,
+                "train_p01": lo,
+                "train_p99": hi,
+                "percentile": float((ref < value).mean()) if pd.notna(value) else np.nan,
+                "out_of_range": bool(pd.notna(value) and (value < lo or value > hi)),
+            }
+        )
+    return pd.DataFrame(rows)

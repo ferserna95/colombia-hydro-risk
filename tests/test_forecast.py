@@ -95,3 +95,28 @@ def test_band_widening_widens_only_the_outer_quantiles():
     wide = fc.predict(test)
     assert np.allclose(wide["level_p50"], narrow["level_p50"])
     assert np.allclose(wide["level_p90"] - narrow["level_p90"], 0.02, atol=1e-9) or (wide["level_p90"] == 1.05).any()
+
+
+def test_hindcast_matches_the_backtest_and_widens_only_later_years():
+    f = model.build_features(synthetic(6))
+    preds: list = []
+    bt = model.backtest(f, years=[2013, 2014], horizons=(28,), predictions_out=preds)
+    hc = pd.concat(preds, ignore_index=True)
+    assert set(hc["test_year"]) == {2013, 2014}
+    assert (hc["target_date"] - hc["as_of_date"] == pd.Timedelta(days=28)).all()
+    assert (hc["level_p10"] <= hc["level_p50"]).all() and (hc["level_p50"] <= hc["level_p90"]).all()
+    # The hindcast's median error per year is the backtest's error for that year.
+    actual = f["level"].reindex(hc["target_date"]).to_numpy()
+    ok = ~np.isnan(actual)
+    err = pd.Series(np.abs(hc["level_p50"].to_numpy() - actual)[ok]).groupby(hc["test_year"].to_numpy()[ok]).mean()
+    assert np.allclose(err.to_numpy(), bt.sort_values("year")["mae_model"].to_numpy())
+
+
+def test_feature_drift_flags_values_outside_the_training_range():
+    f = model.build_features(synthetic(4))
+    day = f.index[-1]
+    f.loc[day, "inflow_ratio_30d"] = 5.0  # far above anything seen
+    d = model.feature_drift(f, train_end=pd.Timestamp("2012-12-31"), day=day).set_index("feature")
+    assert set(d.index) == set(model.DRIFT_FEATURES) and "doy_sin" not in d.index
+    assert d.loc["inflow_ratio_30d", "out_of_range"] and d.loc["inflow_ratio_30d", "percentile"] == 1.0
+    assert not d.loc["level", "out_of_range"] or not 0.01 <= d.loc["level", "percentile"] <= 0.99

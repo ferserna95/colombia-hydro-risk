@@ -18,3 +18,17 @@ sources:
         description: Monthly scarcity price variables (COP/kWh), 2013+.
       - name: oni
         description: Oceanic Nino Index per 3-month season (latest NOAA snapshot).
+
+  - name: forecast
+    database: hydro
+    schema: gold
+    description: Tables written by the forecast task of hydro-daily (src/jobs/forecast.py, ADR 0012 and 0015).
+    tables:
+      - name: fct_storage_forecast
+        description: Live forecast per day it was made and horizon; 80% band from p10 to p90.
+      - name: forecast_backtest
+        description: Backtest summary per horizon of the latest training run.
+      - name: forecast_hindcast
+        description: The backtest's day-by-day forecasts, each year predicted only with earlier data.
+      - name: forecast_feature_drift
+        description: Each day's forecast inputs placed in the prod model's training distribution.

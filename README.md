@@ -49,8 +49,8 @@ flowchart TB
         VOL[("<b>Raw</b><br/>JSON in a volume")]
         BR["<b>Bronze</b><br/>Auto Loader"]
         SI["<b>Silver</b><br/>Lakeflow + expectations"]
-        GO["<b>Gold</b><br/>dbt, 39 tests<br/>daily risk level"]
-        FC["<b>Forecast</b><br/>1 to 8 weeks<br/>MLflow, model @prod"]
+        GO["<b>Gold</b><br/>dbt, 47 tests<br/>daily risk level"]
+        FC["<b>Forecast</b><br/>1 to 8 weeks, MLflow<br/>monitored vs backtest"]
         VOL --> BR --> SI --> GO --> FC
     end
 
@@ -119,6 +119,22 @@ A `forecast` task at the end of the daily job predicts national storage 7, 14, 2
 - Every run is tracked in MLflow; the model is registered in Unity Catalog (`hydro.gold.storage_forecast`) and the
   `prod` alias moves only when a new version beats both baselines at every horizon. Retrained weekly, scored daily
   into `hydro.gold.fct_storage_forecast`.
+
+### Model monitoring
+![Forecast error by year in the hindcast](docs/figures/forecast-error-by-year.png)
+
+How do we know the model still works? ([ADR 0015](docs/adr/0015-forecast-monitoring.md))
+- **Live vs backtest**: every published forecast is checked once its target day is observed
+  (`fct_forecast_evaluation`). Over the last 90 days, each horizon's live error and band coverage are compared with
+  the hindcast, the backtest kept day by day (`fct_forecast_monitor`): `collecting`, `ok` or `degraded`.
+- **Input drift**: each day's inputs are placed in the distribution the `prod` model was trained on; values outside
+  the 1st-99th percentile are flagged, since tree models cannot extrapolate. On 2026-12-19 two inputs were at the edge: the ONI
+  (2.73, above the 99th percentile) and 90-day inflows (55% of normal, at the 1st percentile).
+- **Retraining on degradation**: besides the weekly schedule, a `degraded` horizon triggers retraining; the reason
+  is logged on the MLflow run, and promotion still requires beating both baselines.
+- **What the hindcast already shows**: the 2024 drought is the hardest year from 28 days ahead. In 2024 the 28-day
+  error was 4.3 points and only 47% of outcomes fell inside the 80% band: the forecast followed the
+  direction but trailed both the fast decline and the fast recovery. A "Model health" dashboard page tracks all of this daily.
 
 ## Dashboard
 <p>

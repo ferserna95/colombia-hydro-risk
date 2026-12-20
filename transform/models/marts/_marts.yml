@@ -58,3 +58,31 @@ models:
           - accepted_values:
               arguments:
                 values: [normal, elevated, high, critical]
+
+  - name: fct_forecast_evaluation
+    description: >
+      Every stored forecast (live and hindcast) whose target day has an observed level, with the error of the
+      median and whether the observation fell inside the 80% band (ADR 0015).
+    columns:
+      - name: source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [live, hindcast]
+      - name: abs_error
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [source, as_of_date, horizon_days]
+
+  - name: fct_forecast_monitor
+    description: Live error and band coverage over 90 days per horizon, against the hindcast; status per ADR 0015.
+    columns:
+      - name: horizon_days
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [collecting, ok, degraded]

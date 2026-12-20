@@ -108,6 +108,48 @@
         "FROM forecast_backtest\n",
         "ORDER BY horizon_days\n"
       ]
+    },
+    {
+      "name": "ds_monitor",
+      "displayName": "Forecast monitor",
+      "queryLines": [
+        "SELECT horizon_days, n_live, mae_live * 100 AS mae_live_pp, mae_hindcast * 100 AS mae_hindcast_pp,\n",
+        "       coverage_live, coverage_hindcast, initcap(status) AS status, last_checked_day\n",
+        "FROM fct_forecast_monitor\n",
+        "ORDER BY horizon_days\n"
+      ]
+    },
+    {
+      "name": "ds_error_by_year",
+      "displayName": "Forecast error by year",
+      "queryLines": [
+        "SELECT source, year(as_of_date) AS forecast_year, concat(horizon_days, ' days') AS horizon, horizon_days,\n",
+        "       avg(abs_error) * 100 AS mae_pp, avg(CASE WHEN inside_band THEN 1.0 ELSE 0.0 END) AS coverage, count(*) AS n\n",
+        "FROM fct_forecast_evaluation\n",
+        "GROUP BY source, year(as_of_date), horizon_days\n",
+        "ORDER BY forecast_year, horizon_days\n"
+      ]
+    },
+    {
+      "name": "ds_forecast_vs_observed",
+      "displayName": "Forecast vs observed (28 days)",
+      "queryLines": [
+        "SELECT target_date, source, level_p10, level_p50, level_p90, level_observed\n",
+        "FROM fct_forecast_evaluation\n",
+        "WHERE horizon_days = 28 AND target_date >= add_months(current_date(), -36)\n",
+        "ORDER BY target_date\n"
+      ]
+    },
+    {
+      "name": "ds_drift",
+      "displayName": "Forecast input drift",
+      "queryLines": [
+        "SELECT feature, value, train_p01, train_p99, percentile,\n",
+        "       CASE WHEN out_of_range THEN 'Outside training range' ELSE 'Within range' END AS check_result, as_of_date\n",
+        "FROM forecast_feature_drift\n",
+        "WHERE as_of_date = (SELECT max(as_of_date) FROM forecast_feature_drift)\n",
+        "ORDER BY out_of_range DESC, feature\n"
+      ]
     }
   ],
   "pages": [
@@ -1281,6 +1323,452 @@
             "y": 12,
             "width": 12,
             "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "model",
+      "displayName": "Model health",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "model-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Model health\n",
+                "Is the storage forecast still as good as its backtest said? Live forecasts are checked once their target day is observed. The hindcast is the backtest day by day: each year 2010 onward predicted only with earlier data (ADR 0015).\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "model-monitor",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_monitor",
+                  "fields": [
+                    {
+                      "name": "horizon_days",
+                      "expression": "`horizon_days`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "n_live",
+                      "expression": "`n_live`"
+                    },
+                    {
+                      "name": "mae_live_pp",
+                      "expression": "`mae_live_pp`"
+                    },
+                    {
+                      "name": "mae_hindcast_pp",
+                      "expression": "`mae_hindcast_pp`"
+                    },
+                    {
+                      "name": "coverage_live",
+                      "expression": "`coverage_live`"
+                    },
+                    {
+                      "name": "coverage_hindcast",
+                      "expression": "`coverage_hindcast`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "Live forecasts against the backtest, last 90 days",
+                "showDescription": true,
+                "description": "Collecting = fewer than 20 live forecasts checked. Degraded = live error above 1.5x the backtest, or coverage below 60% with 30+ checks; the model then retrains."
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "horizon_days",
+                    "displayName": "Days ahead",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "n_live",
+                    "displayName": "Live forecasts checked",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "mae_live_pp",
+                    "displayName": "Live error, pp",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "mae_hindcast_pp",
+                    "displayName": "Backtest error, pp",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "coverage_live",
+                    "displayName": "Live inside 80% band",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "coverage_hindcast",
+                    "displayName": "Backtest inside 80% band",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "model-error-by-year",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_error_by_year",
+                  "fields": [
+                    {
+                      "name": "source",
+                      "expression": "`source`"
+                    },
+                    {
+                      "name": "forecast_year",
+                      "expression": "`forecast_year`"
+                    },
+                    {
+                      "name": "horizon",
+                      "expression": "`horizon`"
+                    },
+                    {
+                      "name": "horizon_days",
+                      "expression": "`horizon_days`"
+                    },
+                    {
+                      "name": "mae_pp",
+                      "expression": "`mae_pp`"
+                    },
+                    {
+                      "name": "coverage",
+                      "expression": "`coverage`"
+                    },
+                    {
+                      "name": "n",
+                      "expression": "`n`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "source"
+                  },
+                  {
+                    "fieldName": "forecast_year"
+                  },
+                  {
+                    "fieldName": "horizon"
+                  },
+                  {
+                    "fieldName": "horizon_days"
+                  },
+                  {
+                    "fieldName": "mae_pp"
+                  },
+                  {
+                    "fieldName": "coverage"
+                  },
+                  {
+                    "fieldName": "n"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Forecast error by year and horizon",
+                "showDescription": true,
+                "description": "Hindcast (solid) through last year; live (dashed) as forecasts mature. By the year the forecast was made. Longer horizons err more; from 28 days ahead the 2024 drought is the hardest year."
+              },
+              "jsonSpec": {
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"mark\": {\"type\": \"line\", \"point\": {\"filled\": true, \"size\": 40}, \"strokeWidth\": 2}, \"encoding\": {\"x\": {\"field\": \"forecast_year\", \"type\": \"ordinal\", \"axis\": {\"title\": null, \"labelAngle\": 0, \"labelOverlap\": true}}, \"y\": {\"field\": \"mae_pp\", \"type\": \"quantitative\", \"axis\": {\"title\": \"Mean error, percentage points\"}}, \"color\": {\"field\": \"horizon\", \"type\": \"nominal\", \"sort\": {\"field\": \"horizon_days\"}, \"scale\": {\"range\": [\"#0072B2\", \"#009E73\", \"#E69F00\", \"#CC79A7\", \"#D55E00\"]}}, \"strokeDash\": {\"field\": \"source\", \"type\": \"nominal\", \"legend\": {\"title\": null}, \"scale\": {\"domain\": [\"hindcast\", \"live\"], \"range\": [[1, 0], [4, 3]]}}, \"tooltip\": [{\"field\": \"forecast_year\", \"title\": \"Forecast made in\"}, {\"field\": \"horizon\", \"title\": \"Days ahead\"}, {\"field\": \"source\", \"title\": \"Source\"}, {\"field\": \"mae_pp\", \"title\": \"Mean error, pp\", \"format\": \".2f\"}, {\"field\": \"coverage\", \"title\": \"Inside 80% band\", \"format\": \".0%\"}, {\"field\": \"n\", \"title\": \"Forecasts\"}]}}"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "model-forecast-vs-observed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_forecast_vs_observed",
+                  "fields": [
+                    {
+                      "name": "target_date",
+                      "expression": "`target_date`"
+                    },
+                    {
+                      "name": "source",
+                      "expression": "`source`"
+                    },
+                    {
+                      "name": "level_p10",
+                      "expression": "`level_p10`"
+                    },
+                    {
+                      "name": "level_p50",
+                      "expression": "`level_p50`"
+                    },
+                    {
+                      "name": "level_p90",
+                      "expression": "`level_p90`"
+                    },
+                    {
+                      "name": "level_observed",
+                      "expression": "`level_observed`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "target_date"
+                  },
+                  {
+                    "fieldName": "source"
+                  },
+                  {
+                    "fieldName": "level_p10"
+                  },
+                  {
+                    "fieldName": "level_p50"
+                  },
+                  {
+                    "fieldName": "level_p90"
+                  },
+                  {
+                    "fieldName": "level_observed"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Forecast 28 days ahead vs what happened, last 3 years",
+                "showDescription": true,
+                "description": "Dark line: observed storage. Blue: the forecast made 28 days earlier (median and 80% band). Hindcast until last year, live after."
+              },
+              "jsonSpec": {
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"transform\": [{\"calculate\": \"toDate(datum.target_date)\", \"as\": \"day\"}], \"encoding\": {\"x\": {\"field\": \"day\", \"type\": \"temporal\", \"axis\": {\"title\": null, \"format\": \"%b %Y\"}}}, \"layer\": [{\"mark\": {\"type\": \"area\", \"opacity\": 0.25, \"color\": \"#0072B2\"}, \"encoding\": {\"y\": {\"field\": \"level_p10\", \"type\": \"quantitative\", \"axis\": {\"title\": \"National storage\", \"format\": \".0%\"}}, \"y2\": {\"field\": \"level_p90\"}}}, {\"mark\": {\"type\": \"line\", \"strokeWidth\": 1.5, \"color\": \"#0072B2\"}, \"encoding\": {\"y\": {\"field\": \"level_p50\", \"type\": \"quantitative\"}}}, {\"mark\": {\"type\": \"line\", \"strokeWidth\": 2, \"color\": \"#1B2733\"}, \"encoding\": {\"y\": {\"field\": \"level_observed\", \"type\": \"quantitative\"}}}, {\"mark\": {\"type\": \"rule\", \"opacity\": 0}, \"encoding\": {\"tooltip\": [{\"field\": \"day\", \"type\": \"temporal\", \"title\": \"Target day\", \"format\": \"%d %b %Y\"}, {\"field\": \"source\", \"title\": \"Source\"}, {\"field\": \"level_observed\", \"title\": \"Observed\", \"format\": \".1%\"}, {\"field\": \"level_p50\", \"title\": \"Forecast (median)\", \"format\": \".1%\"}, {\"field\": \"level_p10\", \"title\": \"80% band low\", \"format\": \".1%\"}, {\"field\": \"level_p90\", \"title\": \"80% band high\", \"format\": \".1%\"}]}}]}"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "model-drift",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_drift",
+                  "fields": [
+                    {
+                      "name": "feature",
+                      "expression": "`feature`"
+                    },
+                    {
+                      "name": "check_result",
+                      "expression": "`check_result`"
+                    },
+                    {
+                      "name": "value",
+                      "expression": "`value`"
+                    },
+                    {
+                      "name": "train_p01",
+                      "expression": "`train_p01`"
+                    },
+                    {
+                      "name": "train_p99",
+                      "expression": "`train_p99`"
+                    },
+                    {
+                      "name": "percentile",
+                      "expression": "`percentile`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "Today's inputs against the training data",
+                "showDescription": true,
+                "description": "Tree models cannot extrapolate: an input outside the 1st-99th percentile of the training data means the forecast rests on the edge of what the model has seen."
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "feature",
+                    "displayName": "Input"
+                  },
+                  {
+                    "fieldName": "check_result",
+                    "displayName": "Check"
+                  },
+                  {
+                    "fieldName": "value",
+                    "displayName": "Today",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 3
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "train_p01",
+                    "displayName": "Training 1st pct",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 3
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "train_p99",
+                    "displayName": "Training 99th pct",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 3
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "percentile",
+                    "displayName": "Percentile in training",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 12,
+            "height": 6
           }
         }
       ]

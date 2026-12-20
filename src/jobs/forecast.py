@@ -1,7 +1,8 @@
 """Forecast task of hydro-daily (ADR 0012).
 
 Arguments: catalog, the bundle's src/ folder, MLflow experiment path, retrain age in days, and optionally --force.
-Retrains when the `prod` model is missing or older than the retrain age, then scores the latest day with `@prod`.
+Retrains when the `prod` model is missing or older than the retrain age, or when the monitor (ADR 0015) reports a
+degraded horizon; then scores the latest day with `@prod` and records how today's inputs compare with its training data.
 """
 
 from __future__ import annotations
@@ -36,11 +37,32 @@ def main(argv: list[str]) -> None:
 
     prod = _alias(client, name, "prod")
     age_days = (time.time() - prod.creation_timestamp / 1000) / 86400 if prod else float("inf")
-    if force or age_days >= retrain_days:
-        _train(spark, client, catalog, name, src, features, m)
+    reason = _retrain_reason(spark, catalog, force, prod is not None, age_days, retrain_days)
+    if reason:
+        _train(spark, client, catalog, name, src, features, m, reason)
     else:
-        print(f"prod is version {prod.version}, {age_days:.1f} days old: no retraining")
+        print(f"prod is version {prod.version}, {age_days:.1f} days old, monitor not degraded: no retraining")
     _score(spark, client, catalog, name, features, m)
+
+
+def _retrain_reason(spark, catalog: str, force: bool, has_prod: bool, age_days: float, retrain_days: int) -> str:
+    if force:
+        return "forced"
+    if not has_prod:
+        return "no_prod"
+    if age_days >= retrain_days:
+        return "age"
+    if age_days >= 1 and _degraded_horizons(spark, catalog):
+        return "degraded"
+    return ""
+
+
+def _degraded_horizons(spark, catalog: str) -> list[int]:
+    try:
+        rows = spark.sql(f"SELECT horizon_days FROM {catalog}.gold.fct_forecast_monitor WHERE status = 'degraded'")
+        return [r.horizon_days for r in rows.collect()]
+    except Exception:  # the monitor does not exist before its first dbt build
+        return []
 
 
 def _alias(client, name: str, alias: str):
@@ -50,7 +72,7 @@ def _alias(client, name: str, alias: str):
         return None
 
 
-def _train(spark, client, catalog: str, name: str, src: str, features, m) -> None:
+def _train(spark, client, catalog: str, name: str, src: str, features, m, reason: str) -> None:
     import mlflow
     import numpy as np
     import pandas as pd
@@ -61,11 +83,13 @@ def _train(spark, client, catalog: str, name: str, src: str, features, m) -> Non
     last_day = features["level"].last_valid_index()
     years = list(range(2010, last_day.year))
     widening: dict = {}
-    bt = m.backtest(features, years, widening_out=widening)
+    hindcast: list = []
+    bt = m.backtest(features, years, widening_out=widening, predictions_out=hindcast)
     summary = m.summarize(bt)
     forecaster = m.StorageForecaster(band_widening=widening).fit(features)
 
     with mlflow.start_run(run_name=f"train-{last_day:%Y-%m-%d}"):
+        mlflow.set_tag("retrain_reason", reason)
         mlflow.log_params(
             {
                 **m.MODEL_PARAMS,
@@ -116,6 +140,12 @@ def _train(spark, client, catalog: str, name: str, src: str, features, m) -> Non
     spark.createDataFrame(out).write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(
         f"{catalog}.gold.forecast_backtest"
     )
+    hc = pd.concat(hindcast, ignore_index=True).assign(model_version=str(version), promoted=promoted)
+    hc["as_of_date"] = hc["as_of_date"].dt.date
+    hc["target_date"] = hc["target_date"].dt.date
+    spark.createDataFrame(hc.astype({"horizon_days": "int32", "test_year": "int32"})).write.mode("overwrite").option(
+        "overwriteSchema", "true"
+    ).saveAsTable(f"{catalog}.gold.forecast_hindcast")
 
 
 def _score(spark, client, catalog: str, name: str, features, m) -> None:
@@ -146,6 +176,33 @@ def _score(spark, client, catalog: str, name: str, features, m) -> None:
         "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"
     )
     print(pred.to_string(index=False))
+    _record_drift(spark, client, catalog, prod, features, m)
+
+
+def _record_drift(spark, client, catalog: str, prod, features, m) -> None:
+    import pandas as pd
+
+    train_end = client.get_run(prod.run_id).data.params.get("train_end")
+    if not train_end:
+        print("prod run has no train_end: drift not recorded")
+        return
+    day = features["level"].last_valid_index()
+    drift = m.feature_drift(features, pd.Timestamp(train_end), day)
+    drift.insert(0, "as_of_date", day.date())
+    drift["model_version"] = str(prod.version)
+    table = f"{catalog}.gold.forecast_feature_drift"
+    spark.sql(
+        f"CREATE TABLE IF NOT EXISTS {table} (as_of_date DATE, feature STRING, value DOUBLE, train_p01 DOUBLE, "
+        "train_p99 DOUBLE, percentile DOUBLE, out_of_range BOOLEAN, model_version STRING) "
+        "COMMENT 'Each forecast input placed in the prod model training distribution (ADR 0015).'"
+    )
+    spark.createDataFrame(drift).createOrReplaceTempView("new_drift")
+    spark.sql(
+        f"MERGE INTO {table} t USING new_drift n ON t.as_of_date = n.as_of_date AND t.feature = n.feature "
+        "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"
+    )
+    flagged = drift.loc[drift["out_of_range"], "feature"].tolist()
+    print(f"drift on {day:%Y-%m-%d}: {', '.join(flagged) if flagged else 'none'}")
 
 
 if __name__ == "__main__":
