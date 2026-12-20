@@ -13,5 +13,6 @@ data/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+tfplan
 infra/aws/build/
 crash.log

@@ -16,6 +16,12 @@ variable "github_repository" {
   default     = "ferserna95/colombia-hydro-risk"
 }
 
+variable "create_github_oidc_provider" {
+  description = "Create the GitHub Actions OIDC provider. Set false when the account already has one (one per URL)."
+  type        = bool
+  default     = true
+}
+
 variable "budget_email" {
   description = "Email that receives budget alerts. Set it in terraform.tfvars (gitignored), never in git."
   type        = string

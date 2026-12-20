@@ -52,7 +52,7 @@ flowchart TB
     GEN["<b>Genie</b><br/>questions in<br/>plain language"]
 
     GHA["<b>GitHub Actions</b><br/>CI on every push"]
-    AWS["<b>AWS</b>, in Terraform<br/>Lambda, S3, Athena<br/><i>not applied yet</i>"]
+    AWS["<b>AWS</b>, Terraform<br/>Lambda 06:00 → S3<br/>archive, Athena SQL"]
 
     XM --> ING
     SIMEM --> ING
@@ -61,7 +61,10 @@ flowchart TB
     GO --> DASH
     FC --> DASH
     GHA -. tests .-> DBX
-    AWS -. "alternative<br/>ingestion" .-> VOL
+    XM --> AWS
+    SIMEM --> AWS
+    NOAA --> AWS
+    AWS -. "next: feed<br/>the volume" .-> VOL
 
     classDef source fill:#EEF4FB,stroke:#0072B2,color:#1B2733
     classDef raw fill:#F4F1EC,stroke:#8C7B66,color:#1B2733
@@ -70,9 +73,9 @@ flowchart TB
     classDef gold fill:#FBEFC8,stroke:#C9A227,color:#1B2733
     classDef ml fill:#FDE7D6,stroke:#D55E00,color:#1B2733
     classDef use fill:#E3F2EC,stroke:#009E73,color:#1B2733
-    classDef planned fill:#FFFFFF,stroke:#9AA5B1,stroke-dasharray:5 4,color:#5F6B76
+    classDef aws fill:#FFF4E5,stroke:#FF9900,color:#1B2733
     class XM,SIMEM,NOAA source
-    class AWS planned
+    class AWS aws
     class ING,VOL raw
     class BR bronze
     class SI silver
@@ -85,9 +88,12 @@ Solid boxes and arrows run every day; dashed ones are ready but not running yet.
 
 - **Today the daily extraction runs inside Databricks**: the `hydro-daily` job (07:00 Bogotá) extracts XM, SIMEM and
   NOAA into the volume, refreshes Bronze/Silver and rebuilds Gold ([ADR 0011](docs/adr/0011-daily-extraction-in-databricks-job.md)).
-- **AWS** is ready to take over ingestion and keep the long-term raw archive: Lambda, EventBridge Scheduler, S3,
-  Athena, IAM with GitHub OIDC, a $1 budget alert, all in Terraform ([infra/aws](infra/aws/README.md)), not applied
-  yet. Expected cost: about $0.02/month.
+- **AWS keeps the long-term raw archive**, outside the Databricks workspace: EventBridge Scheduler runs a Lambda
+  every morning that lands XM, SIMEM and NOAA in S3 (versioned, encrypted, TLS-only), and Athena queries the raw
+  JSON through the Glue Data Catalog with a 1 GiB per-query scan limit. IAM roles are least-privilege, GitHub
+  Actions deploys through OIDC (no stored keys), and a $1 budget alerts on any spend. All of it is Terraform
+  ([infra/aws](infra/aws/README.md)); deployed 2026-12-20, expected cost about $0.02/month. Once a Databricks token
+  is stored in SSM the Lambda also feeds the volume and the extraction task leaves the Databricks job.
 - **Databricks Free Edition** does the processing and analytics. **GitHub Actions** runs CI and deploys the Lambda.
 
 The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).
