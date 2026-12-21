@@ -11,14 +11,24 @@ A lakehouse on the hydrological risk of Colombia's power system, built from publ
 About two thirds of Colombia's electricity is hydro; when reservoirs run low during El Niño, prices spike and
 rationing becomes possible. This project measures that risk every day.
 
-![Risk today: high, as of 16 Dec 2026](docs/figures/risk-status.png)
+| Layer | What runs every day |
+|---|---|
+| **Ingestion (AWS)** | Lambda on EventBridge Scheduler lands XM, SIMEM and NOAA in S3 and Databricks; Athena on the raw archive; Terraform, OIDC, CloudWatch alarm, $1 budget |
+| **Lakehouse (Databricks)** | Lakeflow pipeline (Auto Loader, Auto CDC, expectations) for Bronze and Silver in Unity Catalog; dbt Gold with 45 tests, SCD2 and incremental models |
+| **Machine learning** | Quantile gradient boosting 1 to 8 weeks ahead, MLflow and the Unity Catalog registry, backtest 2010-2025, live monitoring, input drift, SHAP explanations |
+| **Consumption** | AI/BI dashboard (risk, reservoirs, model health, data quality) and a Genie space for questions in plain language |
+| **Engineering** | GitHub Actions CI/CD to both clouds, pre-commit, pytest with PySpark, SQL alert on data quality, 18 decision records |
+| **Cost** | About $0.02/month on AWS; Databricks Free Edition |
+
+![Risk today: high, as of 19 Dec 2026](docs/figures/risk-status.png)
 ![National reservoir storage since 2000, lowest 28.6% on 18 Apr 2024](docs/figures/level-history.png)
 
 ## What the data already shows
 - On **18 April 2024** the national reservoir level fell to **28.6%**, the lowest since at least 2000.
   The next lowest years were 2020 (32%), 2013 (38%) and 2016 (39%), all El Niño or drought years.
-- In December 2026 reservoirs are at 74%, while NOAA's Oceanic Niño Index reads **+2.73** (Sep-Nov),
-  the highest value since the series began in 1950 (previous peak +2.59 in Nov-Jan 2015-16).
+- On 19 December 2026 reservoirs are at 72.9%, while NOAA's Oceanic Niño Index reads **+2.73** (Sep-Nov),
+  the highest value since the series began in 1950 (previous peak +2.59 in Nov-Jan 2015-16). The forecast expects
+  about 55% by mid-February 2027 (80% band 50% to 60%), driven by the dry season and El Niño.
 
 ## Sources
 | Source | Data | Since |
@@ -174,10 +184,12 @@ deployed with the bundle:
   reservoirs are below 40% of capacity right now?"). Its definition, with column descriptions, rules and example SQL,
   is built by [genie/build_space.py](genie/build_space.py).
 
-The spot price series keeps XM's final settlement, including the one-day 7,233 COP/kWh price of 2024-09-30 set
+The spot price series keeps XM's final settlement, including the one-day 7,235 COP/kWh price of 2024-09-30 set
 when the shortage statute was activated; the chart marks it.
 
 ## Quality
+![Every data-quality check of the last 60 days](docs/figures/data-quality.png)
+
 - **Data contracts** ([config/contracts.toml](config/contracts.toml)): required fields, physical value ranges and
   freshness per source. `python -m hydro_quality.contracts ./data/raw` fails when a source changes shape or goes stale.
 - **Silver expectations**: rows that cannot be read are dropped; suspicious rows are kept and flagged. Every result
