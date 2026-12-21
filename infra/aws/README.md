@@ -53,6 +53,9 @@ Then:
 3. To deploy code from CI, set the repository variable `AWS_DEPLOY_ROLE_ARN` to
    `terraform output -raw github_deploy_role_arn`. The `Deploy extractor` workflow then updates the code after
    every successful CI run on `main` (ADR 0016).
+   If the repository uses immutable OIDC subjects (owner and repository ids in the `sub` claim), set
+   `github_oidc_subject_prefix` to the `sub_claim_prefix` from
+   `gh api repos/OWNER/NAME/actions/oidc/customization/sub` and apply; the role then accepts both forms.
 
 Test run: `aws lambda invoke --function-name colombia-hydro-risk-extractor --payload '{"source":"noaa"}' --cli-binary-format raw-in-base64-out out.json`
 

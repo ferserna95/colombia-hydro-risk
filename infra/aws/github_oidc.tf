@@ -29,7 +29,11 @@ resource "aws_iam_role" "github_deploy" {
       Condition = {
         StringEquals = {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:ref:refs/heads/main"
+          # Repositories with immutable subjects send owner and repository ids as well; accept either form.
+          "token.actions.githubusercontent.com:sub" = compact([
+            "repo:${var.github_repository}:ref:refs/heads/main",
+            var.github_oidc_subject_prefix == "" ? "" : "${var.github_oidc_subject_prefix}:ref:refs/heads/main",
+          ])
         }
       }
     }]

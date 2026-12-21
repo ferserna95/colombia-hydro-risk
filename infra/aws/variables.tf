@@ -16,6 +16,15 @@ variable "github_repository" {
   default     = "ferserna95/colombia-hydro-risk"
 }
 
+variable "github_oidc_subject_prefix" {
+  description = <<-EOT
+    OIDC subject prefix when the repository uses immutable subjects, e.g. repo:owner@123/name@456
+    (gh api repos/OWNER/NAME/actions/oidc/customization/sub, field sub_claim_prefix). Empty to skip.
+  EOT
+  type        = string
+  default     = ""
+}
+
 variable "create_github_oidc_provider" {
   description = "Create the GitHub Actions OIDC provider. Set false when the account already has one (one per URL)."
   type        = bool
