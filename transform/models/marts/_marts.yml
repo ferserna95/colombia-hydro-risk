@@ -25,6 +25,10 @@ models:
                 values: [el_nino, la_nina, neutral]
       - name: level_percentile_for_day
         description: Share of earlier years (same calendar day) with a lower level; null with fewer than 5 earlier years.
+      - name: reservoir_coverage
+        description: >
+          Share of reservoirs reporting their volume that day. Days of the last week under 90% are left out
+          until XM finishes publishing them.
 
   - name: fct_reservoir_daily
     description: >

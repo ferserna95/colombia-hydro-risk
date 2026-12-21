@@ -1,6 +1,9 @@
 -- One row per day for the national system: storage, inflows, demand, prices and ENSO phase.
+-- Days of the last week that XM has not finished publishing (under 90% of reservoirs reporting) are left out
+-- until a later extraction completes them; older days are final whatever their coverage.
 with system as (
     select * from {{ ref('stg_xm_system_daily') }}
+    where not (coalesce(reservoir_coverage, 0) < 0.9 and obs_date >= date_sub(current_date(), 7))
 ),
 
 prices as (
@@ -30,6 +33,7 @@ enriched as (
         s.level_fraction,
         -- XM's first load reports the system above 100% in January 2000 (ADR 0004): unusable for statistics.
         s.level_fraction > 1.05 as level_is_suspect,
+        s.reservoir_coverage,
         s.usable_gwh,
         s.capacity_gwh,
         s.inflow_gwh,
