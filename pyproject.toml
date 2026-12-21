@@ -8,7 +8,7 @@ authors = [{ name = "Fernando Serna" }]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "pre-commit>=3.7", "truststore>=0.9", "pyspark>=3.5,<4.4", "pandas>=2.0", "scikit-learn>=1.5"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "pre-commit>=3.7", "truststore>=0.9", "pyspark>=3.5,<4.4", "pandas>=2.0", "scikit-learn>=1.5", "shap>=0.48,<1"]
 
 [build-system]
 requires = ["setuptools>=68"]

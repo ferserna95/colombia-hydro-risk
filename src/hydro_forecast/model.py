@@ -24,6 +24,18 @@ FEATURES = [
     "doy_cos",
 ]
 ONI_PUBLICATION_LAG_DAYS = 60
+# Readable names for explanations (ADR 0017); the two calendar features add up to one "season" contribution.
+INPUT_NAMES = {
+    "level": "Storage today",
+    "level_chg_7d": "Storage change, last 7 days",
+    "level_chg_28d": "Storage change, last 28 days",
+    "inflow_ratio_7d": "Inflows vs normal, 7 days",
+    "inflow_ratio_30d": "Inflows vs normal, 30 days",
+    "inflow_ratio_90d": "Inflows vs normal, 90 days",
+    "oni_known": "El Nino index (ONI)",
+    "doy_sin": "Season",
+    "doy_cos": "Season",
+}
 # Features whose range can move outside the training data (day of year cannot).
 DRIFT_FEATURES = [f for f in FEATURES if not f.startswith("doy_")]
 MODEL_PARAMS = {"max_iter": 300, "learning_rate": 0.05, "max_leaf_nodes": 15, "min_samples_leaf": 40}
@@ -230,3 +242,65 @@ def feature_drift(features: pd.DataFrame, train_end: pd.Timestamp, day: pd.Times
             }
         )
     return pd.DataFrame(rows)
+
+
+def _median_shap(fc: StorageForecaster, h: int, x: pd.DataFrame) -> tuple[np.ndarray, float]:
+    import shap
+
+    explainer = shap.TreeExplainer(fc.models[(h, 0.5)])
+    values = np.asarray(explainer.shap_values(x[FEATURES]))
+    return values, float(np.ravel(explainer.expected_value)[0])
+
+
+def _by_input(values: np.ndarray) -> pd.DataFrame:
+    """Sum SHAP columns that share a readable name (the two season features)."""
+    return pd.DataFrame(values, columns=[INPUT_NAMES[f] for f in FEATURES]).T.groupby(level=0, sort=False).sum().T
+
+
+def explain(fc: StorageForecaster, rows: pd.DataFrame) -> pd.DataFrame:
+    """Why the median forecast of each row and horizon is what it is (SHAP, ADR 0017).
+
+    One row per day, horizon and input: the input's value and its contribution to the predicted change, both
+    in level fraction. level + baseline + sum(contributions) equals the median model's forecast.
+    """
+    out = []
+    for h in fc.horizons:
+        values, baseline = _median_shap(fc, h, rows)
+        contrib = _by_input(values)
+        for i, day in enumerate(rows.index):
+            raw = rows.loc[day]
+            shown = {name: raw[f] for f, name in INPUT_NAMES.items() if name != "Season"}
+            shown["Season"] = float(day.dayofyear)
+            for name in contrib.columns:
+                out.append(
+                    {
+                        "as_of_date": day,
+                        "horizon_days": h,
+                        "input": name,
+                        "input_value": float(shown[name]) if pd.notna(shown[name]) else np.nan,
+                        "contribution": float(contrib.iloc[i][name]),
+                        "baseline_change": baseline,
+                        "level": float(raw["level"]),
+                    }
+                )
+    return pd.DataFrame(out)
+
+
+def feature_importance(fc: StorageForecaster, features: pd.DataFrame) -> pd.DataFrame:
+    """Mean absolute SHAP contribution per horizon and input over the days the model can be trained on."""
+    rows = features.dropna(subset=["level"])
+    out = []
+    for h in fc.horizons:
+        values, _ = _median_shap(fc, h, rows)
+        mean_abs = _by_input(np.abs(values)).mean()
+        share = mean_abs / mean_abs.sum()
+        for name in mean_abs.index:
+            out.append(
+                {
+                    "horizon_days": h,
+                    "input": name,
+                    "mean_abs_contribution": float(mean_abs[name]),
+                    "share": float(share[name]),
+                }
+            )
+    return pd.DataFrame(out)

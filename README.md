@@ -138,6 +138,23 @@ How do we know the model still works? ([ADR 0015](docs/adr/0015-forecast-monitor
   error was 4.3 points and only 47% of outcomes fell inside the 80% band: the forecast followed the
   direction but trailed both the fast decline and the fast recovery. A "Model health" dashboard page tracks all of this daily.
 
+### Why the model forecasts what it does
+![SHAP contributions to the latest forecast](docs/figures/forecast-explanation.png)
+
+Every forecast is broken down with SHAP (`TreeExplainer` on the median model, exact for trees;
+[ADR 0017](docs/adr/0017-forecast-explainability.md)): today's level plus the typical change plus each input's
+contribution equals the forecast. Stored daily in `hydro.gold.forecast_explanation`, with importance per horizon
+in `forecast_feature_importance`, and shown on the Model health page.
+- **Which inputs matter**: over all training days, the last week's change in storage explains 35% of the 7-day
+  forecast; at 56 days the season explains 52%, storage today 17% and El Niño 14%.
+- **The forecast made on 2026-12-19**: the dry season (−14.1 points) and El Niño (ONI 2.73, −3.5 points) account
+  for the expected fall at 56 days.
+- **What SHAP revealed about the model**: with inflows at about half of normal, the inflow inputs add +0.9 points
+  at 28 days instead of pulling storage down. It is not an artefact of the method (interventional SHAP agrees,
+  and the model alone predicts a larger fall the higher the 7-day inflows); in December the model learned that
+  recent high inflows come before larger drawdowns. A candidate fix is a monotonic constraint on the inflow
+  inputs, to be judged by the backtest before adoption.
+
 ## Dashboard
 <p>
   <img alt="Share of days per risk level, by year" src="docs/figures/risk-by-year.png" width="49%">

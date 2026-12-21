@@ -141,6 +141,29 @@
       ]
     },
     {
+      "name": "ds_explanation",
+      "displayName": "Why the latest forecast (SHAP)",
+      "queryLines": [
+        "SELECT as_of_date, horizon_days, concat(horizon_days, ' days ahead') AS horizon, input, input_value,\n",
+        "       contribution * 100 AS contribution_pp,\n",
+        "       CASE WHEN contribution >= 0 THEN 'Pushes storage up' ELSE 'Pushes storage down' END AS direction,\n",
+        "       baseline_change * 100 AS baseline_pp, level\n",
+        "FROM forecast_explanation\n",
+        "WHERE as_of_date = (SELECT max(as_of_date) FROM forecast_explanation) AND horizon_days IN (7, 28, 56)\n",
+        "ORDER BY horizon_days, abs(contribution) DESC\n"
+      ]
+    },
+    {
+      "name": "ds_importance",
+      "displayName": "Input importance by horizon (SHAP)",
+      "queryLines": [
+        "SELECT horizon_days, concat(horizon_days, ' d') AS horizon, input, share, mean_abs_contribution * 100 AS mean_abs_pp,\n",
+        "       model_version\n",
+        "FROM forecast_feature_importance\n",
+        "ORDER BY horizon_days, share DESC\n"
+      ]
+    },
+    {
       "name": "ds_drift",
       "displayName": "Forecast input drift",
       "queryLines": [
@@ -1339,7 +1362,7 @@
             "multilineTextboxSpec": {
               "lines": [
                 "## Model health\n",
-                "Is the storage forecast still as good as its backtest said? Live forecasts are checked once their target day is observed. The hindcast is the backtest day by day: each year 2010 onward predicted only with earlier data (ADR 0015).\n"
+                "Is the storage forecast still as good as its backtest said? Live forecasts are checked once their target day is observed. The hindcast is the backtest day by day: each year 2010 onward predicted only with earlier data (ADR 0015). At the bottom, SHAP shows why the model forecasts what it does (ADR 0017).\n"
               ]
             }
           },
@@ -1771,6 +1794,197 @@
             "y": 14,
             "width": 12,
             "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "model-why",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_explanation",
+                  "fields": [
+                    {
+                      "name": "as_of_date",
+                      "expression": "`as_of_date`"
+                    },
+                    {
+                      "name": "horizon_days",
+                      "expression": "`horizon_days`"
+                    },
+                    {
+                      "name": "horizon",
+                      "expression": "`horizon`"
+                    },
+                    {
+                      "name": "input",
+                      "expression": "`input`"
+                    },
+                    {
+                      "name": "input_value",
+                      "expression": "`input_value`"
+                    },
+                    {
+                      "name": "contribution_pp",
+                      "expression": "`contribution_pp`"
+                    },
+                    {
+                      "name": "direction",
+                      "expression": "`direction`"
+                    },
+                    {
+                      "name": "baseline_pp",
+                      "expression": "`baseline_pp`"
+                    },
+                    {
+                      "name": "level",
+                      "expression": "`level`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "as_of_date"
+                  },
+                  {
+                    "fieldName": "horizon_days"
+                  },
+                  {
+                    "fieldName": "horizon"
+                  },
+                  {
+                    "fieldName": "input"
+                  },
+                  {
+                    "fieldName": "input_value"
+                  },
+                  {
+                    "fieldName": "contribution_pp"
+                  },
+                  {
+                    "fieldName": "direction"
+                  },
+                  {
+                    "fieldName": "baseline_pp"
+                  },
+                  {
+                    "fieldName": "level"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Why the latest forecast: what each input adds to the expected change",
+                "showDescription": true,
+                "description": "SHAP contributions to the median forecast, in storage percentage points. Typical change + contributions = forecast change from today's level. They explain the model, not the hydrology."
+              },
+              "jsonSpec": {
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"facet\": {\"column\": {\"field\": \"horizon\", \"type\": \"nominal\", \"sort\": {\"field\": \"horizon_days\"}, \"title\": null, \"header\": {\"labelFontSize\": 12, \"labelColor\": \"#5F6B76\"}}}, \"spec\": {\"width\": 170, \"height\": 230, \"mark\": {\"type\": \"bar\", \"cornerRadiusEnd\": 3, \"height\": {\"band\": 0.7}}, \"encoding\": {\"y\": {\"field\": \"input\", \"type\": \"nominal\", \"sort\": [\"Season\", \"El Nino index (ONI)\", \"Storage today\", \"Storage change, last 7 days\", \"Storage change, last 28 days\", \"Inflows vs normal, 7 days\", \"Inflows vs normal, 30 days\", \"Inflows vs normal, 90 days\"], \"axis\": {\"title\": null, \"labelLimit\": 190}}, \"x\": {\"field\": \"contribution_pp\", \"type\": \"quantitative\", \"axis\": {\"title\": \"Percentage points\", \"tickCount\": 4}}, \"color\": {\"field\": \"direction\", \"type\": \"nominal\", \"legend\": {\"title\": null}, \"scale\": {\"domain\": [\"Pushes storage up\", \"Pushes storage down\"], \"range\": [\"#0072B2\", \"#D55E00\"]}}, \"tooltip\": [{\"field\": \"horizon\", \"title\": \"Horizon\"}, {\"field\": \"input\", \"title\": \"Input\"}, {\"field\": \"input_value\", \"title\": \"Value today\", \"format\": \".3f\"}, {\"field\": \"contribution_pp\", \"title\": \"Contribution, pp\", \"format\": \"+.2f\"}, {\"field\": \"baseline_pp\", \"title\": \"Typical change, pp\", \"format\": \"+.2f\"}, {\"field\": \"as_of_date\", \"title\": \"Forecast made on\"}]}}, \"resolve\": {\"scale\": {\"x\": \"shared\"}}}",
+                "type": "vega-lite"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 7,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "model-importance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_importance",
+                  "fields": [
+                    {
+                      "name": "horizon_days",
+                      "expression": "`horizon_days`"
+                    },
+                    {
+                      "name": "horizon",
+                      "expression": "`horizon`"
+                    },
+                    {
+                      "name": "input",
+                      "expression": "`input`"
+                    },
+                    {
+                      "name": "share",
+                      "expression": "`share`"
+                    },
+                    {
+                      "name": "mean_abs_pp",
+                      "expression": "`mean_abs_pp`"
+                    },
+                    {
+                      "name": "model_version",
+                      "expression": "`model_version`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "horizon_days"
+                  },
+                  {
+                    "fieldName": "horizon"
+                  },
+                  {
+                    "fieldName": "input"
+                  },
+                  {
+                    "fieldName": "share"
+                  },
+                  {
+                    "fieldName": "mean_abs_pp"
+                  },
+                  {
+                    "fieldName": "model_version"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Which inputs the model relies on at each horizon",
+                "showDescription": true,
+                "description": "Share of the mean absolute SHAP contribution over all training days. Recent changes drive the next week; season, storage today and El Nino drive the next two months."
+              },
+              "jsonSpec": {
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"encoding\": {\"x\": {\"field\": \"horizon\", \"type\": \"ordinal\", \"sort\": {\"field\": \"horizon_days\"}, \"axis\": {\"title\": \"Days ahead\", \"labelAngle\": 0}}, \"y\": {\"field\": \"input\", \"type\": \"nominal\", \"sort\": [\"Season\", \"El Nino index (ONI)\", \"Storage today\", \"Storage change, last 7 days\", \"Storage change, last 28 days\", \"Inflows vs normal, 7 days\", \"Inflows vs normal, 30 days\", \"Inflows vs normal, 90 days\"], \"axis\": {\"title\": null, \"labelLimit\": 190}}}, \"layer\": [{\"mark\": {\"type\": \"rect\", \"stroke\": \"#FFFFFF\", \"strokeWidth\": 2}, \"encoding\": {\"color\": {\"field\": \"share\", \"type\": \"quantitative\", \"legend\": null, \"scale\": {\"domain\": [0, 0.55], \"range\": [\"#F2F7FB\", \"#0B4F8A\"]}}, \"tooltip\": [{\"field\": \"horizon\", \"title\": \"Days ahead\"}, {\"field\": \"input\", \"title\": \"Input\"}, {\"field\": \"share\", \"title\": \"Share of the explanation\", \"format\": \".0%\"}, {\"field\": \"mean_abs_pp\", \"title\": \"Mean contribution, pp\", \"format\": \".2f\"}, {\"field\": \"model_version\", \"title\": \"Model version\"}]}}, {\"mark\": {\"type\": \"text\", \"fontSize\": 11}, \"encoding\": {\"text\": {\"field\": \"share\", \"type\": \"quantitative\", \"format\": \".0%\"}, \"color\": {\"condition\": {\"test\": \"datum.share > 0.3\", \"value\": \"#FFFFFF\"}, \"value\": \"#1B2733\"}}}]}",
+                "type": "vega-lite"
+              }
+            }
+          },
+          "position": {
+            "x": 7,
+            "y": 20,
+            "width": 5,
+            "height": 8
           }
         }
       ]

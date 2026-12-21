@@ -22,3 +22,4 @@ A decision is never edited after it is accepted; a new ADR supersedes it.
 | [0014](0014-aws-lambda-is-the-single-ingestion.md) | The AWS Lambda is the single daily ingestion; alarm on failures, dbt test on stale data | Accepted |
 | [0015](0015-forecast-monitoring.md) | Forecast monitoring: live error against the backtest, input drift, retraining on degradation | Accepted |
 | [0016](0016-continuous-deployment.md) | Continuous deployment from main: bundle validated in CI and deployed after it passes; Lambda code via OIDC | Accepted |
+| [0017](0017-forecast-explainability.md) | Explain each forecast with SHAP: contributions per input and importance per horizon | Accepted |

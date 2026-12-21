@@ -50,6 +50,8 @@ resources:
             dependencies:
               - mlflow>=3.1,<4
               - scikit-learn==1.8.0
+              - shap>=0.48,<1
+              - numpy<2  # the serverless base pandas is built against numpy 1; shap must not upgrade it
         - environment_key: dbt
           spec:
             environment_version: "2"

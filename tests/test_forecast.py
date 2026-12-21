@@ -120,3 +120,25 @@ def test_feature_drift_flags_values_outside_the_training_range():
     assert set(d.index) == set(model.DRIFT_FEATURES) and "doy_sin" not in d.index
     assert d.loc["inflow_ratio_30d", "out_of_range"] and d.loc["inflow_ratio_30d", "percentile"] == 1.0
     assert not d.loc["level", "out_of_range"] or not 0.01 <= d.loc["level", "percentile"] <= 0.99
+
+
+def test_explanations_add_up_to_the_median_forecast():
+    pytest.importorskip("shap")
+    f = model.build_features(synthetic(4))
+    fc = model.StorageForecaster(horizons=(7, 28)).fit(f.loc[:"2012-12-31"])
+    rows = f.loc["2013-03-01":"2013-03-03"]
+    ex = model.explain(fc, rows)
+    assert set(ex["input"]) == set(model.INPUT_NAMES.values()) and ex["input"].nunique() == 8
+    for (day, h), g in ex.groupby(["as_of_date", "horizon_days"]):
+        median = fc.models[(h, 0.5)].predict(rows.loc[[day], model.FEATURES])[0]
+        assert np.isclose(g["baseline_change"].iloc[0] + g["contribution"].sum(), median, atol=1e-6)
+    assert (ex.loc[ex["input"] == "Season", "input_value"].between(1, 366)).all()
+
+
+def test_feature_importance_shares_add_to_one_per_horizon():
+    pytest.importorskip("shap")
+    f = model.build_features(synthetic(4))
+    fc = model.StorageForecaster(horizons=(28,)).fit(f)
+    imp = model.feature_importance(fc, f)
+    assert np.isclose(imp["share"].sum(), 1.0)
+    assert (imp["mean_abs_contribution"] >= 0).all() and len(imp) == 8

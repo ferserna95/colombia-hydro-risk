@@ -114,6 +114,8 @@ def _train(spark, client, catalog: str, name: str, src: str, features, m, reason
                 }
             )
         mlflow.log_table(bt, "backtest_by_year.json")
+        importance = m.feature_importance(forecaster, features)
+        mlflow.log_table(importance, "feature_importance.json")
         example = features.dropna(subset=["level"]).tail(3)[m.FEATURES].reset_index()
         info = mlflow.pyfunc.log_model(
             name="model",
@@ -140,6 +142,11 @@ def _train(spark, client, catalog: str, name: str, src: str, features, m, reason
     spark.createDataFrame(out).write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(
         f"{catalog}.gold.forecast_backtest"
     )
+    if promoted:  # the dashboard explains prod, so a challenger's importance is kept on its MLflow run only
+        imp = importance.assign(model_version=str(version), trained_at=datetime.now(UTC))
+        spark.createDataFrame(imp.astype({"horizon_days": "int32"})).write.mode("overwrite").option(
+            "overwriteSchema", "true"
+        ).saveAsTable(f"{catalog}.gold.forecast_feature_importance")
     hc = pd.concat(hindcast, ignore_index=True).assign(model_version=str(version), promoted=promoted)
     hc["as_of_date"] = hc["as_of_date"].dt.date
     hc["target_date"] = hc["target_date"].dt.date
@@ -176,7 +183,31 @@ def _score(spark, client, catalog: str, name: str, features, m) -> None:
         "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"
     )
     print(pred.to_string(index=False))
+    _record_explanation(spark, catalog, prod, model, features, m)
     _record_drift(spark, client, catalog, prod, features, m)
+
+
+def _record_explanation(spark, catalog: str, prod, model, features, m) -> None:
+    forecaster = model.unwrap_python_model().forecaster
+    day = features["level"].last_valid_index()
+    ex = m.explain(forecaster, features.loc[[day]])
+    ex["as_of_date"] = ex["as_of_date"].dt.date
+    ex["model_version"] = str(prod.version)
+    table = f"{catalog}.gold.forecast_explanation"
+    spark.sql(
+        f"CREATE TABLE IF NOT EXISTS {table} (as_of_date DATE, horizon_days INT, input STRING, input_value DOUBLE, "
+        "contribution DOUBLE, baseline_change DOUBLE, level DOUBLE, model_version STRING) "
+        "COMMENT 'SHAP contribution of each input to the median forecast, in level fraction (ADR 0017).'"
+    )
+    spark.createDataFrame(ex.astype({"horizon_days": "int32"})).createOrReplaceTempView("new_explanation")
+    spark.sql(
+        f"MERGE INTO {table} t USING new_explanation n "
+        "ON t.as_of_date = n.as_of_date AND t.horizon_days = n.horizon_days AND t.input = n.input "
+        "WHEN MATCHED THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *"
+    )
+    top = ex.loc[ex["horizon_days"] == 28].sort_values("contribution", key=abs, ascending=False).head(3)
+    reasons = ", ".join(f"{r.input} {100 * r.contribution:+.1f} pp" for r in top.itertuples())
+    print(f"28-day forecast, largest reasons: {reasons}")
 
 
 def _record_drift(spark, client, catalog: str, prod, features, m) -> None:
