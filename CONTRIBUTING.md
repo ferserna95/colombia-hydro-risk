@@ -45,8 +45,12 @@ On Windows, a host name with an underscore breaks Spark; the test fixture alread
 - After a backfill: `python scripts/check_backfill.py ./data/raw` must print `OK: nothing missing`.
 
 ## Databricks
-- Deploy only through the bundle (`databricks.yml`, `resources/`): `databricks bundle validate`, `deploy`, `run`.
-  Nothing is created by hand in the console.
+- Deploy only through the bundle (`databricks.yml`, `resources/`). Merging to `main` deploys it: the
+  `Deploy Databricks` workflow runs after CI passes ([ADR 0016](docs/adr/0016-continuous-deployment.md)). A manual
+  `databricks bundle deploy` uses the same identity and state, for urgent fixes only. Nothing is created by hand
+  in the console, and edits made in the dashboard UI are overwritten only on purpose (`--force`).
+- CI secrets: `DATABRICKS_TOKEN` (the owner's personal access token, 90 days) and the repository variable
+  `AWS_DEPLOY_ROLE_ARN`. Without them, validation and deploys are skipped instead of failing.
 - Pipeline code must not read data at definition time (no `collect()` outside a flow): Bronze can be empty when
   the pipeline is analyzed.
 

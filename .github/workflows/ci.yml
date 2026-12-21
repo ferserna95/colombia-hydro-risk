@@ -65,3 +65,20 @@ jobs:
       - run: pip install "dbt-databricks>=1.10.6,<2"
       - name: Parse models and tests (no warehouse connection)
         run: dbt parse --profiles-dir profiles --no-send-anonymous-usage-stats
+
+  bundle:
+    # Validates the Databricks bundle against the workspace (ADR 0016). Skipped without the token (forks).
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.DATABRICKS_TOKEN != ''
+      - uses: databricks/setup-cli@v1.32.0
+        if: env.DATABRICKS_TOKEN != ''
+      - name: Validate bundle
+        if: env.DATABRICKS_TOKEN != ''
+        run: databricks bundle validate
+      - name: No token, validation skipped
+        if: env.DATABRICKS_TOKEN == ''
+        run: echo "::notice::DATABRICKS_TOKEN is not set; bundle validation skipped."

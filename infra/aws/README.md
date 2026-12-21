@@ -51,7 +51,8 @@ Then:
    apply again, and store the token:
    `aws ssm put-parameter --name $(terraform output -raw databricks_token_parameter) --type SecureString --overwrite --value <token>`
 3. To deploy code from CI, set the repository variable `AWS_DEPLOY_ROLE_ARN` to
-   `terraform output -raw github_deploy_role_arn`.
+   `terraform output -raw github_deploy_role_arn`. The `Deploy extractor` workflow then updates the code after
+   every successful CI run on `main` (ADR 0016).
 
 Test run: `aws lambda invoke --function-name colombia-hydro-risk-extractor --payload '{"source":"noaa"}' --cli-binary-format raw-in-base64-out out.json`
 

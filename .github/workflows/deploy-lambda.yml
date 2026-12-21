@@ -2,6 +2,7 @@ name: Deploy extractor
 
 # Updates the Lambda code after CI passes on main. Infrastructure itself is changed only by a manual,
 # owner-approved `terraform apply`. Does nothing until the repository variable AWS_DEPLOY_ROLE_ARN is set.
+# ADR 0016.
 on:
   workflow_run:
     workflows: [CI]
@@ -34,6 +35,8 @@ jobs:
         run: |
           aws lambda update-function-code \
             --function-name colombia-hydro-risk-extractor \
-            --zip-file fileb://build/extractor.zip \
-            --publish > /dev/null
-          aws lambda wait function-updated --function-name colombia-hydro-risk-extractor
+            --zip-file fileb://build/extractor.zip > /dev/null
+          # v2 polls GetFunction, which the deploy role grants (ADR 0016).
+          aws lambda wait function-updated-v2 --function-name colombia-hydro-risk-extractor
+          aws lambda get-function --function-name colombia-hydro-risk-extractor \
+            --query 'Configuration.[LastModified,CodeSha256]' --output text

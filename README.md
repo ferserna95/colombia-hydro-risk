@@ -57,7 +57,7 @@ flowchart TB
     DASH["<b>AI/BI dashboard</b><br/>risk, history,<br/>outlook"]
     GEN["<b>Genie</b><br/>questions in<br/>plain language"]
 
-    GHA["<b>GitHub Actions</b><br/>CI on every push"]
+    GHA["<b>GitHub Actions</b><br/>CI on every push,<br/>deploy from main"]
 
     XM --> LAM
     SIMEM --> LAM
@@ -66,7 +66,8 @@ flowchart TB
     GO --> GEN
     GO --> DASH
     FC --> DASH
-    GHA -. tests .-> DBX
+    GHA -. deploys .-> DBX
+    GHA -. deploys .-> LAM
 
     classDef source fill:#EEF4FB,stroke:#0072B2,color:#1B2733
     classDef raw fill:#F4F1EC,stroke:#8C7B66,color:#1B2733
@@ -96,7 +97,8 @@ Everything shown runs every day. Colors follow the lakehouse layers.
   on any spend. All of it is Terraform ([infra/aws](infra/aws/README.md)); about $0.02/month.
 - **Databricks then processes it at 07:00**: the `hydro-daily` job refreshes Bronze/Silver, rebuilds and tests Gold,
   and forecasts storage. A dbt test fails the run if the newest data is more than three days old.
-- **Databricks Free Edition** does the processing and analytics. **GitHub Actions** runs CI and deploys the Lambda.
+- **Databricks Free Edition** does the processing and analytics. **GitHub Actions** tests every push and deploys
+  `main` to both ([ADR 0016](docs/adr/0016-continuous-deployment.md)).
 
 The reasons behind each choice are in the [architecture decision records](docs/adr/README.md).
 
@@ -164,7 +166,11 @@ when the shortage statute was activated; the chart marks it.
 - **Silver expectations**: rows that cannot be read are dropped; suspicious rows are kept and flagged.
 - **Pre-commit**: ruff, mypy, secret detection and commit-message checks, locally and in CI.
 - **Tests**: pytest, including PySpark transforms on a local Spark session.
-- **Gold tests** (dbt, 38 per run): keys, accepted values, reservoirs adding up to the national total every day,
+- **Continuous deployment** ([ADR 0016](docs/adr/0016-continuous-deployment.md)): CI lints, tests, parses dbt,
+  validates Terraform and validates the Databricks bundle against the workspace. When it passes on `main`, one
+  workflow deploys the bundle and another updates the Lambda code through OIDC. Infrastructure changes
+  (`terraform apply`) stay manual and reviewed.
+- **Gold tests** (dbt, 47 per run): keys, accepted values, reservoirs adding up to the national total every day,
   XM vs SIMEM reconciliation per reservoir (within 0.5% on 98.4% of reservoir-days) and a regression anchor on
   the 2024 national minimum.
 

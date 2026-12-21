@@ -1,0 +1,51 @@
+name: Deploy Databricks
+
+# Deploys the bundle (pipeline, job, model, experiment, dashboard) after CI passes on main (ADR 0016).
+# Never runs the job (the 07:00 schedule does) and never forces over changes made in the UI.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-databricks
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Require the token
+        run: |
+          if [ -z "$DATABRICKS_TOKEN" ]; then
+            echo "::notice::DATABRICKS_TOKEN is not set; nothing deployed."
+            echo "skip=true" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/checkout@v7
+        if: env.skip != 'true'
+        with:
+          ref: ${{ env.HEAD_SHA }}
+      - uses: databricks/setup-cli@v1.32.0
+        if: env.skip != 'true'
+      - name: Validate
+        if: env.skip != 'true'
+        run: databricks bundle validate
+      - name: Deploy
+        if: env.skip != 'true'
+        run: databricks bundle deploy
+      - name: Summary
+        if: env.skip != 'true'
+        run: |
+          {
+            echo "### Deployed ${HEAD_SHA::7} to Databricks"
+            databricks bundle summary | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
