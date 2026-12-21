@@ -1,0 +1,14 @@
+table_name,expectation,action,rule
+silver.xm_daily,valid_date,drop,obs_date IS NOT NULL
+silver.xm_daily,valid_value,drop,value IS NOT NULL
+silver.xm_daily,fraction_in_range,warn,unit <> 'fraction' OR value BETWEEN CASE WHEN entity_type = 'Sistema' THEN 0 ELSE -0.5 END AND CASE WHEN entity_type = 'Sistema' THEN 1.05 ELSE 1.6 END
+silver.xm_daily,non_negative_energy,warn,"unit NOT IN ('kWh', 'm3/s', 'Mm3') OR value >= 0 OR (metric_id = 'VoluUtilDiarEner' AND entity_type = 'Embalse' AND value >= -5e6)"
+silver.simem_reservoirs,valid_key,drop,obs_date IS NOT NULL AND reservoir_code IS NOT NULL
+silver.simem_reservoirs,plausible_usable,warn,usable_kwh IS NULL OR usable_kwh >= -5e6
+silver.simem_reservoirs,capacity_positive,warn,capacity_kwh > 0
+silver.simem_spot_price,valid_key,drop,price_ts IS NOT NULL AND variable IS NOT NULL AND version IS NOT NULL
+silver.simem_spot_price,plausible_price,warn,price_cop_kwh BETWEEN 0 AND 10000
+silver.simem_scarcity_price,valid_key,drop,month IS NOT NULL AND variable IS NOT NULL AND price_cop_kwh IS NOT NULL
+silver.ideam_daily,valid_station,drop,station_code IS NOT NULL
+silver.ideam_daily,valid_reading,drop,reading_ts IS NOT NULL AND value IS NOT NULL
+silver.ideam_daily,plausible_rain,warn,variable <> 'precipitacion' OR value BETWEEN 0 AND 200

@@ -29,7 +29,8 @@ resources:
             catalog: ${var.catalog}
             schema: gold
             commands:
-              - dbt build
+              # The pipeline id lets dbt read the expectation results from its event log (ADR 0018).
+              - "dbt build --vars '{pipeline_id: ${resources.pipelines.hydro_bronze_silver.id}}'"
 
         - task_key: forecast
           depends_on:

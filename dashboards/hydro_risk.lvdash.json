@@ -173,6 +173,46 @@
         "WHERE as_of_date = (SELECT max(as_of_date) FROM forecast_feature_drift)\n",
         "ORDER BY out_of_range DESC, feature\n"
       ]
+    },
+    {
+      "name": "ds_freshness",
+      "displayName": "Source freshness",
+      "queryLines": [
+        "SELECT source, cadence, latest_date, days_behind, max_delay_days, initcap(status) AS status\n",
+        "FROM fct_source_freshness\n",
+        "ORDER BY status DESC, source\n"
+      ]
+    },
+    {
+      "name": "ds_checks_latest",
+      "displayName": "Latest expectation checks",
+      "queryLines": [
+        "WITH latest AS (\n",
+        "  SELECT table_name, max_by(update_id, checked_at) AS update_id\n",
+        "  FROM fct_pipeline_expectations\n",
+        "  GROUP BY table_name\n",
+        ")\n",
+        "SELECT e.table_name, e.expectation, initcap(e.action) AS action, e.rule, e.rows_checked, e.failed_records,\n",
+        "       e.failure_rate, e.checked_at\n",
+        "FROM fct_pipeline_expectations AS e\n",
+        "JOIN latest AS l ON l.table_name = e.table_name AND l.update_id = e.update_id\n",
+        "ORDER BY e.failed_records DESC, e.table_name, e.expectation\n"
+      ]
+    },
+    {
+      "name": "ds_checks_history",
+      "displayName": "Expectation history",
+      "queryLines": [
+        "SELECT checked_date, concat(table_name, '  ', expectation) AS check_name, initcap(action) AS action,\n",
+        "       sum(rows_checked) AS rows_checked, sum(failed_records) AS failed_records,\n",
+        "       CASE WHEN sum(failed_records) = 0 THEN 'All rows passed'\n",
+        "            WHEN action = 'drop' THEN 'Rows dropped'\n",
+        "            ELSE 'Rows kept and flagged' END AS result\n",
+        "FROM fct_pipeline_expectations\n",
+        "WHERE checked_date >= date_sub(current_date(), 60)\n",
+        "GROUP BY checked_date, table_name, expectation, action\n",
+        "ORDER BY checked_date, check_name\n"
+      ]
     }
   ],
   "pages": [
@@ -1672,7 +1712,7 @@
                 "description": "Dark line: observed storage. Blue: the forecast made 28 days earlier (median and 80% band). Hindcast until last year, live after."
               },
               "jsonSpec": {
-                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"transform\": [{\"calculate\": \"toDate(datum.target_date)\", \"as\": \"day\"}], \"encoding\": {\"x\": {\"field\": \"day\", \"type\": \"temporal\", \"axis\": {\"title\": null, \"format\": \"%b %Y\"}}}, \"layer\": [{\"mark\": {\"type\": \"area\", \"opacity\": 0.25, \"color\": \"#0072B2\"}, \"encoding\": {\"y\": {\"field\": \"level_p10\", \"type\": \"quantitative\", \"axis\": {\"title\": \"National storage\", \"format\": \".0%\"}}, \"y2\": {\"field\": \"level_p90\"}}}, {\"mark\": {\"type\": \"line\", \"strokeWidth\": 1.5, \"color\": \"#0072B2\"}, \"encoding\": {\"y\": {\"field\": \"level_p50\", \"type\": \"quantitative\"}}}, {\"mark\": {\"type\": \"line\", \"strokeWidth\": 2, \"color\": \"#1B2733\"}, \"encoding\": {\"y\": {\"field\": \"level_observed\", \"type\": \"quantitative\"}}}, {\"mark\": {\"type\": \"rule\", \"opacity\": 0}, \"encoding\": {\"tooltip\": [{\"field\": \"day\", \"type\": \"temporal\", \"title\": \"Target day\", \"format\": \"%d %b %Y\"}, {\"field\": \"source\", \"title\": \"Source\"}, {\"field\": \"level_observed\", \"title\": \"Observed\", \"format\": \".1%\"}, {\"field\": \"level_p50\", \"title\": \"Forecast (median)\", \"format\": \".1%\"}, {\"field\": \"level_p10\", \"title\": \"80% band low\", \"format\": \".1%\"}, {\"field\": \"level_p90\", \"title\": \"80% band high\", \"format\": \".1%\"}]}}]}",
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"transform\": [{\"calculate\": \"toDate(datum.target_date)\", \"as\": \"day\"}], \"encoding\": {\"x\": {\"field\": \"day\", \"type\": \"temporal\", \"timeUnit\": \"utcyearmonthdate\", \"axis\": {\"title\": null, \"format\": \"%b %Y\"}}}, \"layer\": [{\"mark\": {\"type\": \"area\", \"opacity\": 0.25, \"color\": \"#0072B2\"}, \"encoding\": {\"y\": {\"field\": \"level_p10\", \"type\": \"quantitative\", \"axis\": {\"title\": \"National storage\", \"format\": \".0%\"}}, \"y2\": {\"field\": \"level_p90\"}}}, {\"mark\": {\"type\": \"line\", \"strokeWidth\": 1.5, \"color\": \"#0072B2\"}, \"encoding\": {\"y\": {\"field\": \"level_p50\", \"type\": \"quantitative\"}}}, {\"mark\": {\"type\": \"line\", \"strokeWidth\": 2, \"color\": \"#1B2733\"}, \"encoding\": {\"y\": {\"field\": \"level_observed\", \"type\": \"quantitative\"}}}, {\"mark\": {\"type\": \"rule\", \"opacity\": 0}, \"encoding\": {\"tooltip\": [{\"field\": \"day\", \"type\": \"temporal\", \"timeUnit\": \"utcyearmonthdate\", \"title\": \"Target day\", \"format\": \"%d %b %Y\"}, {\"field\": \"source\", \"title\": \"Source\"}, {\"field\": \"level_observed\", \"title\": \"Observed\", \"format\": \".1%\"}, {\"field\": \"level_p50\", \"title\": \"Forecast (median)\", \"format\": \".1%\"}, {\"field\": \"level_p10\", \"title\": \"80% band low\", \"format\": \".1%\"}, {\"field\": \"level_p90\", \"title\": \"80% band high\", \"format\": \".1%\"}]}}]}",
                 "type": "vega-lite"
               }
             }
@@ -1984,6 +2024,335 @@
             "x": 7,
             "y": 20,
             "width": 5,
+            "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "quality",
+      "displayName": "Data quality",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "quality-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Data quality\n",
+                "Is the data on time, and did it pass its checks? Each source against the delay it normally publishes with, and every Lakeflow expectation in Silver: rows that cannot be read are dropped, implausible ones are kept and flagged. A SQL alert emails the owner at 08:30 when a source is late or a check failed (ADR 0018).\n"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "quality-freshness",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_freshness",
+                  "fields": [
+                    {
+                      "name": "source",
+                      "expression": "`source`"
+                    },
+                    {
+                      "name": "cadence",
+                      "expression": "`cadence`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "latest_date",
+                      "expression": "`latest_date`"
+                    },
+                    {
+                      "name": "days_behind",
+                      "expression": "`days_behind`"
+                    },
+                    {
+                      "name": "max_delay_days",
+                      "expression": "`max_delay_days`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "Is each source on time?",
+                "showDescription": true,
+                "description": "Stale = behind the delay the source normally publishes with. XM is checked twice: a stale national series also fails the daily job."
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "source",
+                    "displayName": "Source"
+                  },
+                  {
+                    "fieldName": "cadence",
+                    "displayName": "Published"
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "latest_date",
+                    "displayName": "Newest data"
+                  },
+                  {
+                    "fieldName": "days_behind",
+                    "displayName": "Days behind",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "max_delay_days",
+                    "displayName": "Allowed delay, days",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "quality-latest",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_checks_latest",
+                  "fields": [
+                    {
+                      "name": "table_name",
+                      "expression": "`table_name`"
+                    },
+                    {
+                      "name": "expectation",
+                      "expression": "`expectation`"
+                    },
+                    {
+                      "name": "action",
+                      "expression": "`action`"
+                    },
+                    {
+                      "name": "rows_checked",
+                      "expression": "`rows_checked`"
+                    },
+                    {
+                      "name": "failed_records",
+                      "expression": "`failed_records`"
+                    },
+                    {
+                      "name": "failure_rate",
+                      "expression": "`failure_rate`"
+                    },
+                    {
+                      "name": "rule",
+                      "expression": "`rule`"
+                    },
+                    {
+                      "name": "checked_at",
+                      "expression": "`checked_at`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "showTitle": true,
+                "title": "Latest pipeline checks per table",
+                "showDescription": true,
+                "description": "From the newest pipeline update of each table. Drop = the row never reaches Silver; warn = the row is kept and flagged. Streaming tables check only new rows."
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "table_name",
+                    "displayName": "Silver table"
+                  },
+                  {
+                    "fieldName": "expectation",
+                    "displayName": "Check"
+                  },
+                  {
+                    "fieldName": "action",
+                    "displayName": "On failure"
+                  },
+                  {
+                    "fieldName": "rows_checked",
+                    "displayName": "Rows checked",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "failed_records",
+                    "displayName": "Rows failing",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "failure_rate",
+                    "displayName": "Failure rate",
+                    "format": {
+                      "type": "number-percent",
+                      "decimalPlaces": {
+                        "type": "max",
+                        "places": 2
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "rule",
+                    "displayName": "Rule"
+                  },
+                  {
+                    "fieldName": "checked_at",
+                    "displayName": "Checked at"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "quality-history",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_checks_history",
+                  "fields": [
+                    {
+                      "name": "checked_date",
+                      "expression": "`checked_date`"
+                    },
+                    {
+                      "name": "check_name",
+                      "expression": "`check_name`"
+                    },
+                    {
+                      "name": "action",
+                      "expression": "`action`"
+                    },
+                    {
+                      "name": "rows_checked",
+                      "expression": "`rows_checked`"
+                    },
+                    {
+                      "name": "failed_records",
+                      "expression": "`failed_records`"
+                    },
+                    {
+                      "name": "result",
+                      "expression": "`result`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "checked_date"
+                  },
+                  {
+                    "fieldName": "check_name"
+                  },
+                  {
+                    "fieldName": "action"
+                  },
+                  {
+                    "fieldName": "rows_checked"
+                  },
+                  {
+                    "fieldName": "failed_records"
+                  },
+                  {
+                    "fieldName": "result"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Every check, every day, last 60 days",
+                "showDescription": true,
+                "description": "One cell per day the pipeline ran and per check. The orange cells on the first full load are the January 2000 days XM reports above 100% (ADR 0004)."
+              },
+              "jsonSpec": {
+                "spec": "{\"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\", \"data\": {\"name\": \"databricks_query\"}, \"width\": \"container\", \"height\": \"container\", \"config\": {\"autosize\": {\"type\": \"fit\", \"contains\": \"padding\"}, \"view\": {\"stroke\": null}, \"axis\": {\"titleFontWeight\": \"normal\", \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}, \"legend\": {\"orient\": \"top\", \"title\": null, \"labelColor\": \"#8592A0\", \"titleColor\": \"#8592A0\", \"labelFontSize\": 11}}, \"transform\": [{\"calculate\": \"toDate(datum.checked_date)\", \"as\": \"day\"}], \"mark\": {\"type\": \"rect\", \"stroke\": \"#FFFFFF\", \"strokeWidth\": 1.5, \"cornerRadius\": 2}, \"encoding\": {\"x\": {\"field\": \"day\", \"type\": \"ordinal\", \"timeUnit\": \"utcyearmonthdate\", \"axis\": {\"title\": null, \"format\": \"%d %b\", \"labelAngle\": 0, \"labelOverlap\": true}}, \"y\": {\"field\": \"check_name\", \"type\": \"nominal\", \"axis\": {\"title\": null, \"labelLimit\": 320}}, \"color\": {\"field\": \"result\", \"type\": \"nominal\", \"legend\": {\"title\": null}, \"scale\": {\"domain\": [\"All rows passed\", \"Rows kept and flagged\", \"Rows dropped\"], \"range\": [\"#BFE0D0\", \"#E69F00\", \"#D55E00\"]}}, \"tooltip\": [{\"field\": \"day\", \"type\": \"temporal\", \"timeUnit\": \"utcyearmonthdate\", \"title\": \"Day\", \"format\": \"%d %b %Y\"}, {\"field\": \"check_name\", \"title\": \"Check\"}, {\"field\": \"action\", \"title\": \"On failure\"}, {\"field\": \"rows_checked\", \"title\": \"Rows checked\", \"format\": \",\"}, {\"field\": \"failed_records\", \"title\": \"Rows failing\", \"format\": \",\"}]}}",
+                "type": "vega-lite"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 12,
             "height": 8
           }
         }

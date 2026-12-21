@@ -1,0 +1,17 @@
+version: 2
+
+seeds:
+  - name: expectation_rules
+    description: >
+      Lakeflow expectations of the Silver pipeline with their action (drop or warn) and SQL. Kept in sync with
+      src/hydro_transforms by tests/test_expectation_rules.py.
+    columns:
+      - name: action
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [drop, warn]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [table_name, expectation]

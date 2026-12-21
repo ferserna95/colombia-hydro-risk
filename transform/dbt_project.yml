@@ -17,3 +17,13 @@ models:
       +materialized: view
     marts:
       +materialized: table
+
+seeds:
+  hydro_gold:
+    expectation_rules:
+      +column_types:
+        rule: string
+
+vars:
+  # Lakeflow pipeline whose event log feeds fct_pipeline_expectations (ADR 0018); the job passes it.
+  pipeline_id: ""

@@ -90,3 +90,31 @@ models:
           - accepted_values:
               arguments:
                 values: [collecting, ok, degraded]
+
+  - name: fct_pipeline_expectations
+    description: >
+      Lakeflow expectation results per pipeline update, Silver table and expectation, from the pipeline event
+      log (ADR 0018). action comes from the expectation_rules seed.
+    columns:
+      - name: action
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [drop, warn]
+      - name: rows_checked
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [update_id, table_name, expectation]
+
+  - name: fct_source_freshness
+    description: Newest day per source against the delay it normally publishes with (ADR 0018).
+    columns:
+      - name: source
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [fresh, stale]

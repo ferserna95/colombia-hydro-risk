@@ -1,0 +1,31 @@
+# Daily data-quality alert (ADR 0018): after the 07:00 job, email the owner when a source is late or a Lakeflow
+# expectation failed in the last day.
+resources:
+  alerts:
+    hydro_data_quality:
+      display_name: Colombia hydro risk - data quality
+      warehouse_id: ${var.warehouse_id}
+      query_text: |
+        SELECT
+          (SELECT count(*) FROM ${var.catalog}.gold.fct_source_freshness WHERE status = 'stale')
+          + (SELECT count(*) FROM ${var.catalog}.gold.fct_pipeline_expectations
+             WHERE failed_records > 0 AND checked_at >= current_timestamp() - INTERVAL 1 DAY) AS issues
+      custom_summary: "Colombia hydro risk: {{ALERT_STATUS}} - data quality issues found"
+      custom_description: >
+        A source is behind its usual publication delay, or a Silver expectation failed in the last day.
+        See the Data quality page of the Colombia hydro risk dashboard (fct_source_freshness and
+        fct_pipeline_expectations in ${var.catalog}.gold).
+      evaluation:
+        source:
+          name: issues
+        comparison_operator: GREATER_THAN
+        threshold:
+          value:
+            double_value: 0
+        notification:
+          notify_on_ok: true
+          subscriptions:
+            - user_email: ${workspace.current_user.userName}
+      schedule:
+        quartz_cron_schedule: "0 30 8 * * ?"
+        timezone_id: America/Bogota

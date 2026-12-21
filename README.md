@@ -49,7 +49,7 @@ flowchart TB
         VOL[("<b>Raw</b><br/>JSON in a volume")]
         BR["<b>Bronze</b><br/>Auto Loader"]
         SI["<b>Silver</b><br/>Lakeflow + expectations"]
-        GO["<b>Gold</b><br/>dbt, 47 tests<br/>daily risk level"]
+        GO["<b>Gold</b><br/>dbt, 45 tests<br/>daily risk level"]
         FC["<b>Forecast</b><br/>1 to 8 weeks, MLflow<br/>monitored vs backtest"]
         VOL --> BR --> SI --> GO --> FC
     end
@@ -180,14 +180,24 @@ when the shortage statute was activated; the chart marks it.
 ## Quality
 - **Data contracts** ([config/contracts.toml](config/contracts.toml)): required fields, physical value ranges and
   freshness per source. `python -m hydro_quality.contracts ./data/raw` fails when a source changes shape or goes stale.
-- **Silver expectations**: rows that cannot be read are dropped; suspicious rows are kept and flagged.
+- **Silver expectations**: rows that cannot be read are dropped; suspicious rows are kept and flagged. Every result
+  is read from the pipeline event log into `gold.fct_pipeline_expectations` and kept after the log expires
+  ([ADR 0018](docs/adr/0018-data-quality-visible.md)); a dbt seed labels each check, and a unit test keeps it in
+  step with the pipeline code.
+- **Freshness per source**: `gold.fct_source_freshness` compares each source's newest day with the delay it
+  normally publishes with (XM 3 days, SIMEM 5, scarcity price 45, ONI 110). A SQL alert declared in the bundle
+  emails the owner at 08:30 if a source is late or a check failed; the "Data quality" dashboard page shows both,
+  with every check of the last 60 days.
+- **Partial days**: XM publishes yesterday in pieces (at 06:00 on 2026-12-21, 6 of 24 reservoirs). Gold leaves
+  out recent days with under 90% of reservoirs reporting until a later extraction completes them; the first
+  automatic run caught this through the regression test below.
 - **Pre-commit**: ruff, mypy, secret detection and commit-message checks, locally and in CI.
 - **Tests**: pytest, including PySpark transforms on a local Spark session.
 - **Continuous deployment** ([ADR 0016](docs/adr/0016-continuous-deployment.md)): CI lints, tests, parses dbt,
   validates Terraform and validates the Databricks bundle against the workspace. When it passes on `main`, one
   workflow deploys the bundle and another updates the Lambda code through OIDC. Infrastructure changes
   (`terraform apply`) stay manual and reviewed.
-- **Gold tests** (dbt, 47 per run): keys, accepted values, reservoirs adding up to the national total every day,
+- **Gold tests** (dbt, 45 per run): keys, accepted values, reservoirs adding up to the national total every day,
   XM vs SIMEM reconciliation per reservoir (within 0.5% on 98.4% of reservoir-days) and a regression anchor on
   the 2024 national minimum.
 
