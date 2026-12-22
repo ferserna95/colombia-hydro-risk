@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import statistics
 import sys
 import time
 from collections.abc import Callable
@@ -23,6 +24,7 @@ Query = Callable[[str], list[Row]]
 NUMERIC = {"DOUBLE", "FLOAT", "DECIMAL", "INT", "LONG", "SHORT", "BYTE"}
 POLL_SECONDS = 3
 MAX_POLLS = 100
+MIN_SEASON_YEARS = 10  # 29 February has too few years to describe a range
 
 QUERIES = {
     "now": """
@@ -33,8 +35,15 @@ QUERIES = {
         JOIN latest AS l ON r.obs_date = l.as_of
         LEFT JOIN fct_system_daily AS y ON y.obs_date = add_months(l.as_of, -12)""",
     "history": """
+        WITH days AS (
+          SELECT *, max(capacity_gwh) OVER (
+            ORDER BY obs_date ROWS BETWEEN 180 PRECEDING AND 180 FOLLOWING) AS full_capacity
+          FROM fct_system_daily)
         SELECT obs_date AS day, round(level_fraction, 4) AS level
-        FROM fct_system_daily WHERE NOT level_is_suspect ORDER BY obs_date""",
+        FROM days
+        WHERE NOT level_is_suspect
+          AND capacity_gwh >= 0.7 * full_capacity -- partial data, December 2001 to April 2002
+        ORDER BY obs_date""",
     "prices": """
         SELECT date_format(obs_date, 'yyyy-MM-01') AS month, round(avg(spot_price_avg_cop_kwh), 1) AS spot,
                round(avg(scarcity_price_cop_kwh), 1) AS scarcity, max(obs_date) AS last_day
@@ -118,6 +127,22 @@ def pack_history(rows: list[Row]) -> Row:
     return {"start": first.isoformat(), "levels": [by_day.get(d) for d in days]}
 
 
+def season(rows: list[Row], current_year: int) -> Row:
+    """Range of storage on each calendar day in earlier years: [lowest, quarter, median, three quarters, highest]."""
+    by_day: dict[str, list[float]] = {}
+    years = set()
+    for r in rows:
+        if int(r["day"][:4]) < current_year:
+            years.add(int(r["day"][:4]))
+            by_day.setdefault(r["day"][5:], []).append(r["level"])
+    days = {}
+    for key, levels in sorted(by_day.items()):
+        if len(levels) >= MIN_SEASON_YEARS:
+            quarters = statistics.quantiles(levels, n=4, method="inclusive")
+            days[key] = [round(v, 4) for v in (min(levels), *quarters, max(levels))]
+    return {"first_year": min(years, default=None), "last_year": max(years, default=None), "days": days}
+
+
 def build(query: Query) -> Row:
     rows = {name: query(sql) for name, sql in QUERIES.items()}
     empty = [name for name, found in rows.items() if not found]
@@ -130,6 +155,7 @@ def build(query: Query) -> Row:
         "now": rows["now"][0],
         "history": pack_history(rows["history"]),
         "lowest": lowest,
+        "season": season(rows["history"], int(rows["now"][0]["as_of"][:4])),
     }
 
 

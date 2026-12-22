@@ -24,6 +24,9 @@ Options considered:
 - **Honest about its age.** The page shows the day of the data and warns when it is more than four days old, which
   the browser works out on each visit. It says it is an analytical estimate, not an XM or CREG indicator.
 
+- **Map.** `site/map.json` holds department borders from Natural Earth (public domain) and one point per reservoir from
+  OpenStreetMap (ODbL, credited on the page). It is a fixed file: borders and dams do not change daily.
+
 ## Consequences
 - Anyone can open the current risk level, history and forecast without an account.
 - The page is a daily picture. Filters, model health and data-quality history stay in the AI/BI dashboard.

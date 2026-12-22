@@ -38,7 +38,7 @@
     <dl class="kpis" id="kpis"></dl>
 
     <section>
-      <h2>The next eight weeks</h2>
+      <div class="head"><h2>The next eight weeks</h2><button type="button" class="save" data-csv="forecast">Download CSV</button></div>
       <p class="lead" id="forecast-text"></p>
       <figure id="forecast" class="chart"></figure>
       <ul class="legend">
@@ -49,27 +49,55 @@
     </section>
 
     <section>
-      <h2>Storage since 2000</h2>
-      <p class="lead" id="history-text"></p>
-      <figure id="history" class="chart"></figure>
+      <h2>Is this normal for the time of year?</h2>
+      <p class="lead" id="season-text"></p>
+      <figure id="season" class="chart"></figure>
+      <ul class="legend">
+        <li><i class="line water"></i><span id="season-this"></span></li>
+        <li><i class="line last"></i><span id="season-last"></span></li>
+        <li><i class="line median"></i>Median</li>
+        <li><i class="band half"></i>Middle half of years</li>
+        <li><i class="band full"></i>Lowest to highest</li>
+      </ul>
     </section>
 
     <div class="pair">
       <section>
-        <h2>Reservoir by reservoir</h2>
+        <h2>Where the water is</h2>
+        <p class="lead">Each circle is a reservoir. The larger it is, the more energy it can store. The darker, the fuller.</p>
+        <figure id="map" class="chart"></figure>
+        <ul class="legend scale" id="map-scale"></ul>
+      </section>
+      <section>
+        <div class="head"><h2>Reservoir by reservoir</h2><button type="button" class="save" data-csv="reservoirs">Download CSV</button></div>
         <p class="lead">The twelve largest by energy capacity. The mark shows the level a year earlier.</p>
         <figure id="reservoirs" class="chart"></figure>
       </section>
-      <section>
-        <h2>What it does to prices</h2>
-        <p class="lead">When the spot price reaches the scarcity price, the system is under stress. Monthly average, COP/kWh.</p>
-        <figure id="prices" class="chart"></figure>
-        <ul class="legend">
-          <li><i class="line water"></i>Spot price</li>
-          <li><i class="line dashed"></i>Scarcity price</li>
-        </ul>
-      </section>
     </div>
+
+    <section>
+      <div class="head">
+        <h2>Storage since 2000</h2>
+        <div class="period" role="group" aria-label="Period">
+          <button type="button" data-years="1" aria-pressed="false">1 year</button>
+          <button type="button" data-years="5" aria-pressed="false">5 years</button>
+          <button type="button" data-years="0" aria-pressed="true">All</button>
+        </div>
+        <button type="button" class="save" data-csv="history">Download CSV</button>
+      </div>
+      <p class="lead" id="history-text"></p>
+      <figure id="history" class="chart"></figure>
+    </section>
+
+    <section>
+      <div class="head"><h2>What it does to prices</h2><button type="button" class="save" data-csv="prices">Download CSV</button></div>
+      <p class="lead">When the spot price reaches the scarcity price, the system is under stress. Monthly average, COP/kWh.</p>
+      <figure id="prices" class="chart"></figure>
+      <ul class="legend">
+        <li><i class="line water"></i>Spot price</li>
+        <li><i class="line dashed"></i>Scarcity price</li>
+      </ul>
+    </section>
 
     <div class="pair">
       <section>
@@ -95,7 +123,7 @@
       See the <a href="https://github.com/ferserna95/colombia-hydro-risk#architecture">architecture</a> and the
       <a href="https://github.com/ferserna95/colombia-hydro-risk/blob/main/transform/models/marts/fct_hydro_risk_daily.sql">rules behind the risk level</a>.</p>
     <p>An analytical estimate by <a href="https://www.linkedin.com/in/ferserna95/">Fernando Serna</a>, not an official indicator of XM or CREG.
-      Data: XM, SIMEM, NOAA. <span id="built"></span></p>
+      Data: XM, SIMEM, NOAA. Map: Natural Earth; reservoir locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <span id="built"></span></p>
   </footer>
   <div id="tip" class="tip" hidden></div>
 </body>

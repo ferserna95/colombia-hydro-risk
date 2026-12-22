@@ -32,11 +32,22 @@ h1 { font-size: clamp(1.45rem, 3.2vw, 2rem); line-height: 1.2; margin: 0 0 12px;
 .kpis .note { color: var(--soft); font-size: .88rem; }
 section:not(.hero) { margin-top: 48px; min-width: 0; }
 h2 { font-size: 1.3rem; margin: 0 0 4px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 4px; }
+.head h2 { margin: 0; flex: 1 1 auto; }
+button { font: inherit; font-size: .88rem; color: #005a8d; background: var(--card); border: 1px solid #a9c6d8; border-radius: 7px; padding: 5px 11px; cursor: pointer; }
+button:hover { background: #e8f2f8; }
+button:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
+.period { display: flex; }
+.period button { border-radius: 0; margin-left: -1px; }
+.period button:first-child { border-radius: 7px 0 0 7px; }
+.period button:last-child { border-radius: 0 7px 7px 0; }
+.period button[aria-pressed="true"] { background: #084f8c; border-color: #084f8c; color: #fff; }
 .lead { margin: 0 0 12px; color: var(--soft); max-width: 70ch; }
 .chart { margin: 0; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart text { fill: var(--soft); font-size: 12.5px; }
 .chart text.strong { fill: var(--ink); font-weight: 600; }
+.chart text.halo { paint-order: stroke; stroke: #ffffff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 .chart .domain { stroke: #9fb0ba; }
 .chart .grid line { stroke: var(--line); }
 .chart .grid .domain { display: none; }
@@ -46,6 +57,12 @@ h2 { font-size: 1.3rem; margin: 0 0 4px; }
 .legend i { width: 24px; height: 0; border-top: 3px solid var(--water); }
 .legend .dashed { border-top: 3px dashed var(--forecast); }
 .legend .band { height: 12px; border: 0; background: var(--band); }
+.legend .last { border-top: 2px solid #6b7f8c; }
+.legend .median { border-top: 2px dashed #084f8c; }
+.legend .band.half { background: #a9d0e8; }
+.legend .band.full { background: #dcebf5; }
+.legend.scale { gap: 4px 14px; }
+.legend.scale i { width: 14px; height: 14px; border: 1px solid #084f8c; border-radius: 50%; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--line); }

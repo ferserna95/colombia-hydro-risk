@@ -2,6 +2,18 @@
 const DAY = 86400000;
 const STALE_DAYS = 4;
 const C = { water: "#0072b2", fill: "#cfe4f1", forecast: "#c44f00", band: "#f7d9c4", high: "#a85a00", critical: "#a3300b" };
+// Fuller is darker. The first step ends at 40%, where the risk level turns high.
+const BLUES = ["#f5fafd", "#b3d6ec", "#74b3da", "#2f86bd", "#084f8c"];
+const STEPS = [0.4, 0.55, 0.7, 0.85];
+// The source writes names without accents.
+const NAMES = {
+  "Penol": "Peñol", "Agregado Bogota": "Bogotá system", "Urra1": "Urrá", "Calima1": "Calima", "Muna": "Muña", "Punchina": "Punchiná",
+  "Riogrande2": "Riogrande II", "Amani": "Amaní", "Altoanchicaya": "Alto Anchicayá",
+};
+const label = (d) => NAMES[d.name] ?? d.name;
+// Reservoirs named on the map, and the side the name goes on (-1 left, 1 right).
+const LABELS = { "Penol": -1, "Agregado Bogota": -1, "Topocoro": -1, "El Quimbo": 1, "Salvajina": -1, "Urra1": 1, "Ituango": -1, "Esmeralda": 1 };
+let years = 0;
 
 const parse = d3.utcParse("%Y-%m-%d");
 const long = d3.utcFormat("%-d %B %Y");
@@ -83,16 +95,97 @@ function drawForecast(data, history) {
     : `${short(d.date)}\nStorage ${pct(d.value)}`, y);
 }
 
-function drawHistory(data, history) {
+function drawSeason(data, history) {
+  const f = frame("season", 320, { top: 14, right: 16, bottom: 28, left: 44 }, byId("season-text").textContent);
+  const year = history.at(-1).date.getUTCFullYear();
+  // Every year is drawn on the same leap-year calendar, so 29 February has a place.
+  const place = d3.utcFormat("%m-%d");
+  const on = (key) => parse(`2024-${key}`);
+  const range = Object.entries(data.season.days).map(([key, v]) => ({ date: on(key), v }));
+  const of = (y) => history.filter((d) => d.date.getUTCFullYear() === y).map((d) => ({ date: on(place(d.date)), value: d.value }));
+  const [current, previous] = [of(year), of(year - 1)];
+  const x = d3.scaleUtc([on("01-01"), on("12-31")], [f.left, f.right]);
+  const y = d3.scaleLinear([0, 1], [f.bottom, f.top]);
+  axes(f, x, y, pct0, d3.utcFormat("%b"));
+  const path = (rows) => f.svg.append("path").datum(rows);
+  const band = (lo, hi, color) => path(range).attr("fill", color).attr("d", d3.area((d) => x(d.date), (d) => y(d.v[lo]), (d) => y(d.v[hi])));
+  band(0, 4, "#dcebf5");
+  band(1, 3, "#a9d0e8");
+  path(range).attr("fill", "none").attr("stroke", BLUES[4]).attr("stroke-width", 1.5).attr("stroke-dasharray", "5 4").attr("d", d3.line((d) => x(d.date), (d) => y(d.v[2])));
+  const line = d3.line((d) => x(d.date), (d) => y(d.value));
+  path(previous).attr("fill", "none").attr("stroke", "#6b7f8c").attr("stroke-width", 1.5).attr("d", line);
+  path(current).attr("fill", "none").attr("stroke", C.water).attr("stroke-width", 3).attr("d", line);
+  const end = current.at(-1);
+  f.svg.append("circle").attr("cx", x(end.date)).attr("cy", y(end.value)).attr("r", 5).attr("fill", C.water).attr("stroke", "#fff").attr("stroke-width", 2);
+  const find = (rows, date) => rows.find((d) => +d.date === +date)?.value;
+  crosshair(f, x, range.map((d) => ({ ...d, value: find(current, d.date) ?? d.v[2] })), (d) => {
+    const [a, b] = [find(current, d.date), find(previous, d.date)];
+    return [d3.utcFormat("%-d %B")(d.date), a == null ? "" : `${year}: ${pct(a)}`, b == null ? "" : `${year - 1}: ${pct(b)}`,
+      `Median: ${pct(d.v[2])}`, `Range: ${pct0(d.v[0])} to ${pct0(d.v[4])}`].filter(Boolean).join("\n");
+  }, y);
+}
+
+function drawMap(data, map) {
+  const width = byId("map").clientWidth;
+  const f = frame("map", Math.round(width * 1.12), { top: 0, right: 0, bottom: 0, left: 0 }, "Map of Colombia's reservoirs by storage level and size");
+  const rows = data.reservoirs.filter((d) => map.reservoirs[d.name]).map((d) => ({ ...d, at: map.reservoirs[d.name] }));
+  const shape = (rings) => ({ type: "MultiPolygon", coordinates: rings.map((r) => [r]) });
+  const all = { type: "FeatureCollection", features: map.departments.map((d) => ({ type: "Feature", properties: { name: d.name }, geometry: shape(d.rings) })) };
+  // Near the equator plain longitude and latitude are already close to true shape.
+  const points = { type: "MultiPoint", coordinates: rows.map((d) => d.at) };
+  const main = d3.geoIdentity().reflectY(true).fitExtent([[width * 0.13, 40], [width * 0.86, f.height - 40]], points);
+  const color = d3.scaleThreshold(STEPS, BLUES);
+  const radius = d3.scaleSqrt([0, d3.max(rows, (d) => d.capacity_gwh)], [3, width * 0.075]);
+  f.svg.style("overflow", "hidden").style("border-radius", "12px");
+  const land = (g, projection, stroke) => g.selectAll("path").data(all.features).join("path").attr("d", d3.geoPath(projection)).attr("fill", "#d9e9f4").attr("stroke", stroke);
+  f.svg.append("rect").attr("width", width).attr("height", f.height).attr("fill", "#a9cbe2");
+  land(f.svg.append("g"), main, "#ffffff");
+
+  const spot = f.svg.append("g").selectAll("circle").data(d3.sort(rows, (d) => -d.capacity_gwh)).join("circle")
+    .attr("cx", (d) => main(d.at)[0]).attr("cy", (d) => main(d.at)[1]).attr("r", (d) => radius(d.capacity_gwh))
+    .attr("fill", (d) => color(d.level)).attr("fill-opacity", 0.92).attr("stroke", BLUES[4]).attr("stroke-width", 1.2);
+  spot.on("pointermove pointerdown", function (event, d) {
+    spot.attr("stroke-width", 1.2);
+    d3.select(this).attr("stroke-width", 3);
+    showTip(event, `${label(d)}, ${d.region}\n${pct(d.level)} full\nCapacity ${d3.format(",.0f")(d.capacity_gwh)} GWh`);
+  }).on("pointerleave", () => { spot.attr("stroke-width", 1.2); hideTip(); });
+
+  f.svg.append("g").selectAll("text").data(rows.filter((d) => LABELS[d.name])).join("text").attr("class", "strong halo")
+    .attr("x", (d) => main(d.at)[0] + LABELS[d.name] * (radius(d.capacity_gwh) + 5)).attr("y", (d) => main(d.at)[1]).attr("dy", ".35em")
+    .attr("text-anchor", (d) => (LABELS[d.name] < 0 ? "end" : "start")).text(label);
+
+  // Where this view sits in the country.
+  const w = width * 0.2;
+  const h = w * 1.35;
+  const inset = f.svg.append("g").attr("transform", `translate(${width - w - 10},${f.height - h - 10})`);
+  inset.append("rect").attr("width", w).attr("height", h).attr("rx", 6).attr("fill", "#fff").attr("stroke", "#b9cfdd");
+  const small = d3.geoIdentity().reflectY(true).fitExtent([[5, 5], [w - 5, h - 5]], all);
+  inset.append("g").selectAll("path").data(all.features).join("path").attr("d", d3.geoPath(small)).attr("fill", BLUES[1]).attr("stroke", BLUES[1]);
+  const [x0, y0] = small(main.invert([0, 0]));
+  const [x1, y1] = small(main.invert([width, f.height]));
+  inset.append("rect").attr("x", x0).attr("y", y0).attr("width", x1 - x0).attr("height", y1 - y0).attr("fill", "none").attr("stroke", BLUES[4]).attr("stroke-width", 1.5);
+
+  const names = ["Below 40%", "40 to 55%", "55 to 70%", "70 to 85%", "Above 85%"];
+  const key = d3.select("#map-scale").selectAll("li").data(names).join("li").text("");
+  key.append("i").style("background", (d, i) => BLUES[i]);
+  key.append("span").text(String);
+}
+
+function drawHistory(data, all) {
+  const from = years ? d3.utcYear.offset(all.at(-1).date, -years) : all[0].date;
+  const history = all.filter((d) => d.date >= from);
   const f = frame("history", 320, { top: 14, right: 16, bottom: 28, left: 44 }, byId("history-text").textContent);
   const x = d3.scaleUtc(d3.extent(history, (d) => d.date), [f.left, f.right]);
   const y = d3.scaleLinear([0, 1], [f.bottom, f.top]);
-  axes(f, x, y, pct0, d3.utcFormat("%Y"));
-  f.svg.append("path").datum(history).attr("fill", C.fill).attr("d", d3.area((d) => x(d.date), y(0), (d) => y(d.value)));
-  f.svg.append("path").datum(history).attr("fill", "none").attr("stroke", C.water).attr("stroke-width", 1.4).attr("d", d3.line((d) => x(d.date), (d) => y(d.value)));
+  axes(f, x, y, pct0, d3.utcFormat(years === 1 ? "%b %Y" : "%Y"));
+  // Leave a gap where the source has no usable data for more than a week.
+  const series = history.flatMap((d, i) => (i && d.date - history[i - 1].date > 7 * DAY ? [{ date: d.date, value: null }, d] : [d]));
+  const known = (d) => d.value != null;
+  f.svg.append("path").datum(series).attr("fill", C.fill).attr("d", d3.area((d) => x(d.date), y(0), (d) => y(d.value)).defined(known));
+  f.svg.append("path").datum(series).attr("fill", "none").attr("stroke", C.water).attr("stroke-width", 1.4).attr("d", d3.line((d) => x(d.date), (d) => y(d.value)).defined(known));
   threshold(f, y, 0.4, "", C.high);
   threshold(f, y, 0.3, "", C.critical);
-  const low = { date: parse(data.lowest.day), value: data.lowest.level };
+  const low = d3.least(history, (d) => d.value);
   f.svg.append("circle").attr("cx", x(low.date)).attr("cy", y(low.value)).attr("r", 5).attr("fill", C.critical).attr("stroke", "#fff").attr("stroke-width", 2);
   const flip = x(low.date) > f.width / 2;
   f.svg.append("text").attr("class", "strong").attr("x", x(low.date) + (flip ? -10 : 10)).attr("y", y(low.value) + 20).attr("text-anchor", flip ? "end" : "start")
@@ -102,18 +195,19 @@ function drawHistory(data, history) {
 
 function drawReservoirs(data) {
   const rows = data.reservoirs.slice(0, 12).sort((a, b) => a.level - b.level);
-  const f = frame("reservoirs", rows.length * 27 + 34, { top: 4, right: 44, bottom: 26, left: 128 }, "Storage of the twelve largest reservoirs, lowest first");
+  const step = byId("reservoirs").clientWidth > 420 ? 40 : 27;
+  const f = frame("reservoirs", rows.length * step + 34, { top: 4, right: 44, bottom: 26, left: 128 }, "Storage of the twelve largest reservoirs, lowest first");
   const x = d3.scaleLinear([0, Math.max(1, d3.max(rows, (d) => Math.max(d.level, d.level_year_ago ?? 0)))], [f.left, f.right]);
-  const y = d3.scaleBand(rows.map((d) => d.name), [f.top, f.bottom]).padding(0.32);
+  const y = d3.scaleBand(rows.map((d) => d.name), [f.top, f.bottom]).padding(0.38);
   f.svg.append("g").attr("transform", `translate(0,${f.bottom})`).call(d3.axisBottom(x).ticks(4).tickSizeOuter(0).tickFormat(pct0));
   const row = f.svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (d) => `translate(0,${y(d.name)})`);
   const h = y.bandwidth();
   row.append("rect").attr("x", f.left).attr("width", (d) => Math.max(1, x(d.level) - f.left)).attr("height", h).attr("rx", 2).attr("fill", (d) => (d.level < 0.4 ? C.forecast : C.water));
   row.filter((d) => d.level_year_ago != null).append("rect").attr("x", (d) => x(d.level_year_ago) - 1.5).attr("y", -3).attr("width", 3).attr("height", h + 6).attr("fill", "#14242f");
-  row.append("text").attr("x", f.left - 8).attr("y", h / 2).attr("dy", ".35em").attr("text-anchor", "end").text((d) => d.name);
+  row.append("text").attr("x", f.left - 8).attr("y", h / 2).attr("dy", ".35em").attr("text-anchor", "end").text(label);
   row.append("text").attr("class", "strong").attr("x", f.right + 8).attr("y", h / 2).attr("dy", ".35em").text((d) => pct0(d.level));
   row.append("rect").attr("width", f.width).attr("y", -4).attr("height", h + 8).attr("fill", "transparent")
-    .on("pointermove pointerdown", (event, d) => showTip(event, `${d.name}, ${d.region}\nNow ${pct(d.level)}${d.level_year_ago == null ? "" : `, a year ago ${pct(d.level_year_ago)}`}\nCapacity ${d3.format(",.0f")(d.capacity_gwh)} GWh`))
+    .on("pointermove pointerdown", (event, d) => showTip(event, `${label(d)}, ${d.region}\nNow ${pct(d.level)}${d.level_year_ago == null ? "" : `, a year ago ${pct(d.level_year_ago)}`}\nCapacity ${d3.format(",.0f")(d.capacity_gwh)} GWh`))
     .on("pointerleave", hideTip);
 }
 
@@ -173,7 +267,13 @@ function fill(data, history) {
 
   const last = data.forecast.at(-1);
   say("forecast-text", `Storage is expected to be near ${pct0(last.p50)} by ${long(parse(last.day))}, most likely between ${pct0(last.p10)} and ${pct0(last.p90)}.`);
-  say("history-text", `The lowest point was ${pct(data.lowest.level)} on ${long(parse(data.lowest.day))}. Dashed lines mark 40% (high risk) and 30% (critical).`);
+  say("history-text", `The lowest point was ${pct(data.lowest.level)} on ${long(parse(data.lowest.day))}. Dashed lines mark 40% (high risk) and 30% (critical). The gap in early 2002 has incomplete data.`);
+  const key = now.as_of.slice(5);
+  const usual = (data.season.days[key] ?? data.season.days["02-28"])[2];
+  const gap = (now.level - usual) * 100;
+  say("season-text", `On ${d3.utcFormat("%-d %B")(asOf)} storage is usually near ${pct(usual)}. This year it is ${Math.abs(gap).toFixed(1)} points ${gap < 0 ? "lower" : "higher"}. Earlier years: ${data.season.first_year} to ${data.season.last_year}.`);
+  say("season-this", asOf.getUTCFullYear());
+  say("season-last", asOf.getUTCFullYear() - 1);
   say("reasons-text", `Percentage points each input adds to or takes from the forecast for ${long(parse(last.day))}.`);
 
   const pp = (v) => (v * 100).toFixed(1);
@@ -190,8 +290,29 @@ function fill(data, history) {
   }
 }
 
-function draw(data, history) {
+function saveCsv(name, data, history) {
+  const rows = name === "history" ? history.map((d) => ({ day: d3.utcFormat("%Y-%m-%d")(d.date), level: d.value })) : data[name];
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([d3.csvFormat(rows)], { type: "text/csv" }));
+  link.download = `colombia-hydro-risk-${name}-${data.now.as_of}.csv`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function connect(data, history) {
+  d3.selectAll("[data-csv]").on("click", (event) => saveCsv(event.currentTarget.dataset.csv, data, history));
+  const periods = d3.selectAll("[data-years]");
+  periods.on("click", (event) => {
+    years = Number(event.currentTarget.dataset.years);
+    periods.attr("aria-pressed", function () { return this === event.currentTarget; });
+    drawHistory(data, history);
+  });
+}
+
+function draw(data, history, map) {
   drawForecast(data, history);
+  drawSeason(data, history);
+  drawMap(data, map);
   drawHistory(data, history);
   drawReservoirs(data);
   drawPrices(data);
@@ -199,15 +320,18 @@ function draw(data, history) {
 }
 
 async function main() {
-  const response = await fetch("data.json", { cache: "no-cache" });
-  if (!response.ok) throw new Error(`data.json: HTTP ${response.status}`);
-  const data = await response.json();
+  const [data, map] = await Promise.all(["data.json", "map.json"].map(async (file) => {
+    const response = await fetch(file, { cache: "no-cache" });
+    if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+    return response.json();
+  }));
   const first = parse(data.history.start);
   const history = data.history.levels.map((value, i) => ({ date: new Date(+first + i * DAY), value })).filter((d) => d.value != null);
   fill(data, history);
-  draw(data, history);
+  draw(data, history, map);
+  connect(data, history);
   let width = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(data, history); } });
+  addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(data, history, map); } });
 }
 
 main().catch((error) => {

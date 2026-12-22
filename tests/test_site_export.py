@@ -1,6 +1,7 @@
 """The public dashboard export: parsing, packing and the checks that stop a bad page (ADR 0019)."""
 
 import copy
+from pathlib import Path
 
 import pytest
 
@@ -39,6 +40,26 @@ def test_history_keeps_one_slot_per_calendar_day():
     data = built()
     assert data["history"] == {"start": "2026-12-17", "levels": [0.734, None, None, 0.7276]}
     assert data["lowest"] == {"day": "2026-12-20", "level": 0.7276}
+
+
+def test_season_uses_only_earlier_years():
+    rows = [
+        {"day": f"{year}-12-20", "level": level / 100}
+        for year, level in zip(range(2010, 2021), range(50, 61), strict=True)
+    ]
+    rows += [{"day": "2021-12-20", "level": 0.1}, {"day": "2020-02-29", "level": 0.5}]
+    assert export.season(rows, 2021) == {
+        "first_year": 2010,
+        "last_year": 2020,
+        "days": {"12-20": [0.5, 0.525, 0.55, 0.575, 0.6]},
+    }
+
+
+def test_map_places_are_inside_colombia_and_unique():
+    places = export.json.loads(Path("site/map.json").read_text(encoding="utf-8"))["reservoirs"]
+    assert len(places) == 24
+    assert len({tuple(p) for p in places.values()}) == 24
+    assert all(-79 < lon < -66 and -4.3 < lat < 12.5 for lon, lat in places.values())
 
 
 def test_good_data_passes():
