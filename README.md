@@ -232,7 +232,7 @@ pytest -q   # needs Java 17 for the Spark tests
 # Databricks: upload raw files, deploy and run the Bronze/Silver pipeline (CLI with OAuth login)
 databricks fs cp -r ./data/raw dbfs:/Volumes/hydro/raw/landing --overwrite
 databricks bundle deploy
-databricks bundle run hydro_daily        # extract, pipeline, then dbt build of Gold (transform/)
+databricks bundle run hydro_daily        # pipeline, dbt build of Gold (transform/), then forecast
 ```
 Set `--sink /Volumes/<catalog>/<schema>/<volume>` with `DATABRICKS_HOST` and `DATABRICKS_TOKEN` to land files
 in Databricks instead.
