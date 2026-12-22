@@ -25,6 +25,12 @@ models:
                 values: [el_nino, la_nina, neutral]
       - name: level_percentile_for_day
         description: Share of earlier years (same calendar day) with a lower level; null with fewer than 5 earlier years.
+      - name: level_is_suspect
+        description: >
+          True when the national level cannot be used: above 105% (January 2000) or computed from under 70% of the
+          system's capacity (1 January 2001 and 16 December 2001 to 29 April 2002).
+      - name: capacity_share
+        description: Capacity reported that day over the most reported within 180 days before or after.
       - name: reservoir_coverage
         description: >
           Share of reservoirs reporting their volume that day. Days of the last week under 90% are left out

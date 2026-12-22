@@ -78,8 +78,12 @@ def target_change(features: pd.DataFrame, horizon: int) -> pd.Series:
 
 
 def climatology_change(train: pd.DataFrame, target: pd.Series, horizon: int) -> pd.Series:
-    """Mean change over ``horizon`` days for each week of the year, from the training rows only."""
-    week = (train.index.day_of_year - 1) // 7
+    """Mean change over ``horizon`` days for each week of the year, from the training rows only.
+
+    Rows whose later day falls in a gap of the history have no target and are left out.
+    """
+    target = target.reindex(train.index).dropna()
+    week = (target.index.day_of_year - 1) // 7
     means = target.groupby(week).mean()
     return means.reindex(range(53)).interpolate(limit_direction="both")
 

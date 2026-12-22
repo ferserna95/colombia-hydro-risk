@@ -35,15 +35,8 @@ QUERIES = {
         JOIN latest AS l ON r.obs_date = l.as_of
         LEFT JOIN fct_system_daily AS y ON y.obs_date = add_months(l.as_of, -12)""",
     "history": """
-        WITH days AS (
-          SELECT *, max(capacity_gwh) OVER (
-            ORDER BY obs_date ROWS BETWEEN 180 PRECEDING AND 180 FOLLOWING) AS full_capacity
-          FROM fct_system_daily)
         SELECT obs_date AS day, round(level_fraction, 4) AS level
-        FROM days
-        WHERE NOT level_is_suspect
-          AND capacity_gwh >= 0.7 * full_capacity -- partial data, December 2001 to April 2002
-        ORDER BY obs_date""",
+        FROM fct_system_daily WHERE NOT level_is_suspect ORDER BY obs_date""",
     "prices": """
         SELECT date_format(obs_date, 'yyyy-MM-01') AS month, round(avg(spot_price_avg_cop_kwh), 1) AS spot,
                round(avg(scarcity_price_cop_kwh), 1) AS scarcity, max(obs_date) AS last_day

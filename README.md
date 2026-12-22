@@ -17,7 +17,7 @@ rationing becomes possible. This project measures that risk every day.
 | Layer | What runs every day |
 |---|---|
 | **Ingestion (AWS)** | Lambda on EventBridge Scheduler lands XM, SIMEM and NOAA in S3 and Databricks; Athena on the raw archive; Terraform, OIDC, CloudWatch alarm, $1 budget |
-| **Lakehouse (Databricks)** | Lakeflow pipeline (Auto Loader, Auto CDC, expectations) for Bronze and Silver in Unity Catalog; dbt Gold with 45 tests, SCD2 and incremental models |
+| **Lakehouse (Databricks)** | Lakeflow pipeline (Auto Loader, Auto CDC, expectations) for Bronze and Silver in Unity Catalog; dbt Gold with 46 tests, SCD2 and incremental models |
 | **Machine learning** | Quantile gradient boosting 1 to 8 weeks ahead, MLflow and the Unity Catalog registry, backtest 2010-2025, live monitoring, input drift, SHAP explanations |
 | **Consumption** | [Public dashboard](https://ferserna95.github.io/colombia-hydro-risk/) rebuilt daily; AI/BI dashboard (risk, reservoirs, model health, data quality) and a Genie space for questions in plain language |
 | **Engineering** | GitHub Actions CI/CD to both clouds, pre-commit, pytest with PySpark, SQL alert on data quality, 19 decision records |
@@ -62,7 +62,7 @@ flowchart TB
         VOL[("<b>Raw</b><br/>JSON in a volume")]
         BR["<b>Bronze</b><br/>Auto Loader"]
         SI["<b>Silver</b><br/>Lakeflow + expectations"]
-        GO["<b>Gold</b><br/>dbt, 45 tests<br/>daily risk level"]
+        GO["<b>Gold</b><br/>dbt, 46 tests<br/>daily risk level"]
         FC["<b>Forecast</b><br/>1 to 8 weeks, MLflow<br/>monitored vs backtest"]
         VOL --> BR --> SI --> GO --> FC
     end

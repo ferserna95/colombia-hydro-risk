@@ -54,6 +54,14 @@ def test_short_gaps_are_filled_long_gaps_are_not():
     assert np.isnan(f.loc["2010-08-10", "level"])
 
 
+def test_seasonal_baseline_accepts_a_long_gap():
+    features = model.build_features(synthetic(years=3).drop(index=range(300, 420)))
+    whole = model.build_features(synthetic(years=3))
+    change = model.climatology_change(features, model.target_change(features, 28).dropna(), 28)
+    assert change.notna().all()
+    assert np.allclose(change, model.climatology_change(whole, model.target_change(whole, 28), 28), atol=0.1)
+
+
 def test_training_stops_before_the_test_year():
     f = model.build_features(synthetic(3))
     fc = model.StorageForecaster(horizons=(28,), quantiles=(0.5,)).fit(f, before=pd.Timestamp("2012-01-01"))

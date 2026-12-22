@@ -2,7 +2,14 @@
 -- Days of the last week that XM has not finished publishing (under 90% of reservoirs reporting) are left out
 -- until a later extraction completes them; older days are final whatever their coverage.
 with system as (
-    select * from {{ ref('stg_xm_system_daily') }}
+    select
+        *,
+        -- Capacity reported that day against the most reported within six months: how much of the system the
+        -- figures cover. From 2001-12-16 to 2002-04-29 XM lists 4 of 19 reservoirs (ADR 0020).
+        capacity_gwh / max(capacity_gwh) over (
+            order by obs_date rows between 180 preceding and 180 following
+        ) as capacity_share
+    from {{ ref('stg_xm_system_daily') }}
     where not (coalesce(reservoir_coverage, 0) < 0.9 and obs_date >= date_sub(current_date(), 7))
 ),
 
@@ -31,8 +38,10 @@ enriched as (
     select
         s.obs_date,
         s.level_fraction,
-        -- XM's first load reports the system above 100% in January 2000 (ADR 0004): unusable for statistics.
-        s.level_fraction > 1.05 as level_is_suspect,
+        -- Unusable for statistics: the system above 100% in XM's first load, January 2000 (ADR 0004), and days
+        -- when the figures cover only part of the system (ADR 0020).
+        s.level_fraction > 1.05 or s.capacity_share < 0.7 as level_is_suspect,
+        s.capacity_share,
         s.reservoir_coverage,
         s.usable_gwh,
         s.capacity_gwh,

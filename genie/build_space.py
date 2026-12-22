@@ -105,7 +105,10 @@ tables = [
                 "National useful storage as a fraction of capacity (0-1).",
                 ["storage", "almacenamiento", "nivel"],
             ),
-            ("level_is_suspect", "True on a few days where XM's national level is above 105%; exclude them."),
+            (
+                "level_is_suspect",
+                "True on days where the national level is above 105% or covers only part of the system; exclude them.",
+            ),
             ("inflow_gwh", "Daily national inflows, GWh.", ["aportes"]),
             ("inflow_hist_gwh", "Historical mean inflows for that day, GWh."),
             ("inflow_ratio_30d", "Last-30-day inflows over the historical mean (1 = normal)."),
