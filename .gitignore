@@ -16,3 +16,5 @@ data/
 tfplan
 infra/aws/build/
 crash.log
+# Rebuilt every day by publish-site.yml
+site/data.json

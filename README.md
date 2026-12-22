@@ -11,13 +11,16 @@ A lakehouse on the hydrological risk of Colombia's power system, built from publ
 About two thirds of Colombia's electricity is hydro; when reservoirs run low during El Niño, prices spike and
 rationing becomes possible. This project measures that risk every day.
 
+**[Open the live dashboard](https://ferserna95.github.io/colombia-hydro-risk/)**: today's risk level, storage since 2000 and the
+8-week forecast. No account needed.
+
 | Layer | What runs every day |
 |---|---|
 | **Ingestion (AWS)** | Lambda on EventBridge Scheduler lands XM, SIMEM and NOAA in S3 and Databricks; Athena on the raw archive; Terraform, OIDC, CloudWatch alarm, $1 budget |
 | **Lakehouse (Databricks)** | Lakeflow pipeline (Auto Loader, Auto CDC, expectations) for Bronze and Silver in Unity Catalog; dbt Gold with 45 tests, SCD2 and incremental models |
 | **Machine learning** | Quantile gradient boosting 1 to 8 weeks ahead, MLflow and the Unity Catalog registry, backtest 2010-2025, live monitoring, input drift, SHAP explanations |
-| **Consumption** | AI/BI dashboard (risk, reservoirs, model health, data quality) and a Genie space for questions in plain language |
-| **Engineering** | GitHub Actions CI/CD to both clouds, pre-commit, pytest with PySpark, SQL alert on data quality, 18 decision records |
+| **Consumption** | [Public dashboard](https://ferserna95.github.io/colombia-hydro-risk/) rebuilt daily; AI/BI dashboard (risk, reservoirs, model health, data quality) and a Genie space for questions in plain language |
+| **Engineering** | GitHub Actions CI/CD to both clouds, pre-commit, pytest with PySpark, SQL alert on data quality, 19 decision records |
 | **Cost** | About $0.02/month on AWS; Databricks Free Edition |
 
 ![Risk today: high, as of 19 Dec 2026](docs/figures/risk-status.png)
@@ -66,6 +69,7 @@ flowchart TB
 
     DASH["<b>AI/BI dashboard</b><br/>risk, history,<br/>outlook"]
     GEN["<b>Genie</b><br/>questions in<br/>plain language"]
+    WEB["<b>Public dashboard</b><br/>GitHub Pages,<br/>rebuilt 07:40"]
 
     GHA["<b>GitHub Actions</b><br/>CI on every push,<br/>deploy from main"]
 
@@ -76,6 +80,8 @@ flowchart TB
     GO --> GEN
     GO --> DASH
     FC --> DASH
+    GO --> WEB
+    FC --> WEB
     GHA -. deploys .-> DBX
     GHA -. deploys .-> LAM
 
@@ -94,7 +100,7 @@ flowchart TB
     class SI silver
     class GO gold
     class FC ml
-    class DASH,GEN use
+    class DASH,GEN,WEB use
     class GHA silver
 ```
 Everything shown runs every day. Colors follow the lakehouse layers.
@@ -171,7 +177,11 @@ in `forecast_feature_importance`, and shown on the Model health page.
   <img alt="Spot price vs scarcity price, monthly average" src="docs/figures/prices.png" width="49%">
 </p>
 
-An AI/BI dashboard on the Gold tables ([dashboards/hydro_risk.lvdash.json](dashboards/hydro_risk.lvdash.json)),
+The [public dashboard](https://ferserna95.github.io/colombia-hydro-risk/) is a static page that GitHub Actions rebuilds
+every morning from Gold ([ADR 0019](docs/adr/0019-public-dashboard-on-github-pages.md)): one export with read-only
+queries, checked before publishing, so a bad day leaves the previous page online.
+
+The working view is an AI/BI dashboard on the Gold tables ([dashboards/hydro_risk.lvdash.json](dashboards/hydro_risk.lvdash.json)),
 deployed with the bundle:
 - **National risk**: storage level against the same day last year, 30-day inflows against normal, ONI, spot price
   against the scarcity price, today's risk level with the rules that fired, and the history since 2000 (storage,
@@ -244,6 +254,8 @@ src/hydro_ingest/      extractors: xm, simem, ideam, noaa; HTTP retries; local a
 src/hydro_transforms/  Silver transforms (PySpark)
 src/hydro_pipeline/    Lakeflow pipeline: Auto Loader Bronze, AUTO CDC and materialized-view Silver
 src/hydro_quality/     data contracts
+src/hydro_site/        export of Gold for the public dashboard
+site/                  public dashboard: static page and charts
 infra/aws/             Terraform: Lambda, Scheduler, S3, Athena, OIDC, budget
 config/                XM metric catalogue, data contracts
 scripts/               backfill completeness check

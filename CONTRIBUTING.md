@@ -51,6 +51,9 @@ On Windows, a host name with an underscore breaks Spark; the test fixture alread
   in the console, and edits made in the dashboard UI are overwritten only on purpose (`--force`).
 - CI secrets: `DATABRICKS_TOKEN` (the owner's personal access token, 90 days) and the repository variable
   `AWS_DEPLOY_ROLE_ARN`. Without them, validation and deploys are skipped instead of failing.
+- The public dashboard ([ADR 0019](docs/adr/0019-public-dashboard-on-github-pages.md)) is published by the
+  `Publish site` workflow. To preview it, run `python -m hydro_site.export site/data.json` with `DATABRICKS_HOST`,
+  `DATABRICKS_TOKEN` and `DATABRICKS_WAREHOUSE_ID` set, then `python -m http.server -d site`. `data.json` never enters git.
 - Pipeline code must not read data at definition time (no `collect()` outside a flow): Bronze can be empty when
   the pipeline is analyzed.
 

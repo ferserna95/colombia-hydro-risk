@@ -1,0 +1,66 @@
+name: Publish site
+
+# Rebuilds the public dashboard from Gold and publishes it to GitHub Pages (ADR 0019).
+# 07:40 Bogota, after the 07:00 job; also after CI passes on main, so page changes go live. No commits, no data in git.
+on:
+  schedule:
+    - cron: "40 12 * * *"
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  export:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.export.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Export Gold and check it
+        id: export
+        shell: bash # turns on pipefail, so a failed export is not hidden by tee
+        env:
+          PYTHONPATH: src
+          DATABRICKS_HOST: https://dbc-77853419-453e.cloud.databricks.com
+          DATABRICKS_WAREHOUSE_ID: 16829c3cb2e583cd
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: |
+          if [ -z "$DATABRICKS_TOKEN" ]; then
+            echo "::notice::DATABRICKS_TOKEN is not set; the page was not rebuilt."
+            exit 0
+          fi
+          python -m hydro_site.export site/data.json | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.export.outputs.ready == 'true'
+        with:
+          path: site
+
+  publish:
+    needs: export
+    if: needs.export.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy

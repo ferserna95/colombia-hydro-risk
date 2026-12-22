@@ -1,0 +1,65 @@
+:root {
+  --ink: #14242f; --soft: #51626e; --line: #dbe3e8; --page: #f6f9fa; --card: #ffffff;
+  --water: #0072b2; --water-fill: #cfe4f1; --forecast: #c44f00; --band: #f7d9c4;
+  --risk: #dfe7ec; --risk-ink: #14242f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+a { color: #005a8d; text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--water); outline-offset: 3px; }
+.top, main, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 18px; }
+.brand { margin: 0; font-weight: 650; }
+.notice { background: #fff4d6; border: 1px solid #e2b93b; border-radius: 8px; padding: 12px 16px; }
+.hero { display: grid; grid-template-columns: 230px 1fr; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.risk { background: var(--risk); color: var(--risk-ink); display: grid; place-content: center; text-align: center; padding: 24px 12px; }
+.risk p { margin: 0; }
+.risk .level { font-size: 2.6rem; line-height: 1.15; font-weight: 700; }
+.risk[data-level="normal"] { --risk: #cde8da; }
+.risk[data-level="elevated"] { --risk: #f6cf8b; }
+.risk[data-level="high"] { --risk: #ee8f4d; }
+.risk[data-level="critical"] { --risk: #a3300b; --risk-ink: #ffffff; }
+.summary { padding: 26px 28px; }
+h1 { font-size: clamp(1.45rem, 3.2vw, 2rem); line-height: 1.2; margin: 0 0 12px; text-wrap: balance; }
+.summary p { margin: 4px 0; }
+#drivers { color: var(--soft); }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 14px 0 0; }
+.kpis > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.kpis dt { color: var(--soft); font-size: .9rem; }
+.kpis dd { margin: 0; }
+.kpis .value { font-size: 1.7rem; line-height: 1.25; margin: 3px 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpis .value small { white-space: nowrap; font-size: .95rem; font-weight: 500; }
+.kpis .note { color: var(--soft); font-size: .88rem; }
+section:not(.hero) { margin-top: 48px; min-width: 0; }
+h2 { font-size: 1.3rem; margin: 0 0 4px; }
+.lead { margin: 0 0 12px; color: var(--soft); max-width: 70ch; }
+.chart { margin: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--soft); font-size: 12.5px; }
+.chart text.strong { fill: var(--ink); font-weight: 600; }
+.chart .domain { stroke: #9fb0ba; }
+.chart .grid line { stroke: var(--line); }
+.chart .grid .domain { display: none; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; padding: 0; margin: 8px 0 0; font-size: .9rem; color: var(--soft); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 24px; height: 0; border-top: 3px solid var(--water); }
+.legend .dashed { border-top: 3px dashed var(--forecast); }
+.legend .band { height: 12px; border: 0; background: var(--band); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; font-size: .9rem; color: var(--soft); vertical-align: bottom; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+td.best { font-weight: 700; }
+footer { margin-top: 56px; padding-block: 22px 40px; border-top: 1px solid var(--line); color: var(--soft); font-size: .92rem; }
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--ink); color: #fff; border-radius: 7px; padding: 7px 10px; font-size: .86rem; line-height: 1.4; white-space: pre-line; max-width: 260px; }
+.tip[hidden] { display: none; }
+@media (max-width: 760px) {
+  .hero, .pair { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpis > div { padding: 12px; }
+  .kpis .value { font-size: 1.4rem; }
+  .risk { padding: 18px 12px; }
+  .summary { padding: 20px; }
+}

@@ -24,3 +24,4 @@ A decision is never edited after it is accepted; a new ADR supersedes it.
 | [0016](0016-continuous-deployment.md) | Continuous deployment from main: bundle validated in CI and deployed after it passes; Lambda code via OIDC | Accepted |
 | [0017](0017-forecast-explainability.md) | Explain each forecast with SHAP: contributions per input and importance per horizon | Accepted |
 | [0018](0018-data-quality-visible.md) | Data quality you can see: expectations and freshness as tables, a daily alert and a dashboard page | Accepted |
+| [0019](0019-public-dashboard-on-github-pages.md) | A public dashboard on GitHub Pages: a static page rebuilt daily from Gold | Accepted |

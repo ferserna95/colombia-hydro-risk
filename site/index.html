@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colombia hydro risk, today</title>
+  <meta name="description" content="Daily hydrological risk of Colombia's power system: reservoir storage since 2000, risk level and an 8-week forecast, from public data.">
+  <meta property="og:title" content="Colombia hydro risk, today">
+  <meta property="og:description" content="Reservoir storage since 2000, today's risk level and an 8-week forecast. Rebuilt every day from public data.">
+  <meta property="og:type" content="website">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3C11 11 6 15 6 21a10 10 0 0 0 20 0c0-6-5-10-10-18z' fill='%230072B2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <p class="brand">Colombia hydro risk</p>
+    <a href="https://github.com/ferserna95/colombia-hydro-risk">Code on GitHub</a>
+  </header>
+
+  <main>
+    <p id="notice" class="notice" role="status" hidden></p>
+
+    <section class="hero" aria-labelledby="headline">
+      <div class="risk" id="risk">
+        <p>Risk level</p>
+        <p class="level" id="risk-level">Loading</p>
+      </div>
+      <div class="summary">
+        <h1 id="headline">How close is Colombia to running short of water for electricity?</h1>
+        <p id="context"></p>
+        <p id="drivers"></p>
+      </div>
+    </section>
+
+    <dl class="kpis" id="kpis"></dl>
+
+    <section>
+      <h2>The next eight weeks</h2>
+      <p class="lead" id="forecast-text"></p>
+      <figure id="forecast" class="chart"></figure>
+      <ul class="legend">
+        <li><i class="line water"></i>Observed</li>
+        <li><i class="line dashed"></i>Forecast, middle estimate</li>
+        <li><i class="band"></i>Range expected to hold 80% of outcomes</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Storage since 2000</h2>
+      <p class="lead" id="history-text"></p>
+      <figure id="history" class="chart"></figure>
+    </section>
+
+    <div class="pair">
+      <section>
+        <h2>Reservoir by reservoir</h2>
+        <p class="lead">The twelve largest by energy capacity. The mark shows the level a year earlier.</p>
+        <figure id="reservoirs" class="chart"></figure>
+      </section>
+      <section>
+        <h2>What it does to prices</h2>
+        <p class="lead">When the spot price reaches the scarcity price, the system is under stress. Monthly average, COP/kWh.</p>
+        <figure id="prices" class="chart"></figure>
+        <ul class="legend">
+          <li><i class="line water"></i>Spot price</li>
+          <li><i class="line dashed"></i>Scarcity price</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="pair">
+      <section>
+        <h2>Why the forecast says so</h2>
+        <p class="lead" id="reasons-text"></p>
+        <figure id="reasons" class="chart"></figure>
+      </section>
+      <section>
+        <h2>How far off it usually is</h2>
+        <p class="lead">Average error in storage percentage points, 2010 to 2025. Each year was predicted using only earlier years.</p>
+        <div class="scroll"><table id="skill"></table></div>
+      </section>
+    </div>
+
+    <section>
+      <h2>Is the data up to date?</h2>
+      <div class="scroll"><table id="sources"></table></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Every morning AWS Lambda downloads the public data, Databricks cleans, tests and models it, and this page is rebuilt.
+      See the <a href="https://github.com/ferserna95/colombia-hydro-risk#architecture">architecture</a> and the
+      <a href="https://github.com/ferserna95/colombia-hydro-risk/blob/main/transform/models/marts/fct_hydro_risk_daily.sql">rules behind the risk level</a>.</p>
+    <p>An analytical estimate by <a href="https://www.linkedin.com/in/ferserna95/">Fernando Serna</a>, not an official indicator of XM or CREG.
+      Data: XM, SIMEM, NOAA. <span id="built"></span></p>
+  </footer>
+  <div id="tip" class="tip" hidden></div>
+</body>
+</html>
