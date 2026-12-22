@@ -26,6 +26,9 @@ Options considered:
 
 - **Map.** `site/map.json` holds department borders from Natural Earth (public domain) and one point per reservoir from
   OpenStreetMap (ODbL, credited on the page). It is a fixed file: borders and dams do not change daily.
+  The interactive map (MapLibre, `site/map.js`) adds relief, rivers and reservoir outlines from OpenFreeMap and the AWS
+  Terrain Tiles, both free and without keys. It loads only when the reader reaches it; if those services or WebGL are
+  not available, the page keeps the static drawing.
 
 ## Consequences
 - Anyone can open the current risk level, history and forecast without an account.

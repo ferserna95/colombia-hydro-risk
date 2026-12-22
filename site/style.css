@@ -63,6 +63,22 @@ button:focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
 .legend .band.full { background: #dcebf5; }
 .legend.scale { gap: 4px 14px; }
 .legend.scale i { width: 14px; height: 14px; border: 1px solid #084f8c; border-radius: 50%; }
+.map-area { position: relative; height: 560px; border: 1px solid #b9cfdd; border-radius: 12px; overflow: hidden; background: #e4eff7; }
+#live { position: absolute; inset: 0; visibility: hidden; font: inherit; }
+#live.ready { visibility: visible; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools[hidden], #map[hidden] { display: none; }
+select { font: inherit; font-size: .88rem; color: #005a8d; background: var(--card); border: 1px solid #a9c6d8; border-radius: 7px; padding: 5px 8px; }
+.chosen { position: absolute; left: 12px; top: 12px; z-index: 40; margin: 0; padding: 11px 15px; display: grid; background: #fff; border: 1px solid #b9cfdd; border-radius: 9px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.chosen[hidden] { display: none; }
+.chosen strong { font-size: 1rem; }
+.tank { padding: 0; border: 0; background: none; border-radius: 50%; line-height: 0; }
+.tank:hover { background: none; z-index: 60 !important; }
+.tank svg { display: block; filter: drop-shadow(0 2px 3px rgb(8 60 100 / .35)); }
+.tank .tag { display: none; position: absolute; top: 100%; left: 50%; translate: -50% 3px; padding: 1px 7px; border-radius: 9px; background: #084f8c; color: #fff; font-size: 12px; line-height: 1.5; white-space: nowrap; }
+.tank.left .tag { top: 50%; left: auto; right: 100%; translate: -4px -50%; }
+.tank.right .tag { top: 50%; left: 100%; translate: 4px -50%; }
+.tank.named .tag, .near .tank .tag, .tank:hover .tag, .tank:focus-visible .tag { display: block; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: 9px 10px; border-bottom: 1px solid var(--line); }
@@ -78,5 +94,7 @@ footer { margin-top: 56px; padding-block: 22px 40px; border-top: 1px solid var(-
   .kpis > div { padding: 12px; }
   .kpis .value { font-size: 1.4rem; }
   .risk { padding: 18px 12px; }
+  .map-area { height: 460px; }
+  #live:not(.near) .tank:not(.main, :hover, :focus-visible) .tag { display: none; }
   .summary { padding: 20px; }
 }

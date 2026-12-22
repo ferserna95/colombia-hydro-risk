@@ -127,18 +127,20 @@ function drawSeason(data, history) {
 
 function drawMap(data, map) {
   const width = byId("map").clientWidth;
-  const f = frame("map", Math.round(width * 1.12), { top: 0, right: 0, bottom: 0, left: 0 }, "Map of Colombia's reservoirs by storage level and size");
+  if (!width) return; // the interactive map has taken its place
+  const side = Math.min(width, 480);
+  const f = frame("map", width < 500 ? 460 : 560, { top: 0, right: 0, bottom: 0, left: 0 }, "Map of Colombia's reservoirs by storage level and size");
   const rows = data.reservoirs.filter((d) => map.reservoirs[d.name]).map((d) => ({ ...d, at: map.reservoirs[d.name] }));
   const shape = (rings) => ({ type: "MultiPolygon", coordinates: rings.map((r) => [r]) });
   const all = { type: "FeatureCollection", features: map.departments.map((d) => ({ type: "Feature", properties: { name: d.name }, geometry: shape(d.rings) })) };
   // Near the equator plain longitude and latitude are already close to true shape.
   const points = { type: "MultiPoint", coordinates: rows.map((d) => d.at) };
-  const main = d3.geoIdentity().reflectY(true).fitExtent([[width * 0.13, 40], [width * 0.86, f.height - 40]], points);
+  const main = d3.geoIdentity().reflectY(true).fitExtent([[width * 0.13, 46], [width * 0.86, f.height - 46]], points);
   const color = d3.scaleThreshold(STEPS, BLUES);
-  const radius = d3.scaleSqrt([0, d3.max(rows, (d) => d.capacity_gwh)], [3, width * 0.075]);
+  const radius = d3.scaleSqrt([0, d3.max(rows, (d) => d.capacity_gwh)], [3, side * 0.075]);
   f.svg.style("overflow", "hidden").style("border-radius", "12px");
   const land = (g, projection, stroke) => g.selectAll("path").data(all.features).join("path").attr("d", d3.geoPath(projection)).attr("fill", "#d9e9f4").attr("stroke", stroke);
-  f.svg.append("rect").attr("width", width).attr("height", f.height).attr("fill", "#a9cbe2");
+  f.svg.append("rect").attr("width", width).attr("height", f.height).attr("fill", "#f1f5f7");
   land(f.svg.append("g"), main, "#ffffff");
 
   const spot = f.svg.append("g").selectAll("circle").data(d3.sort(rows, (d) => -d.capacity_gwh)).join("circle")
@@ -155,7 +157,7 @@ function drawMap(data, map) {
     .attr("text-anchor", (d) => (LABELS[d.name] < 0 ? "end" : "start")).text(label);
 
   // Where this view sits in the country.
-  const w = width * 0.2;
+  const w = side * 0.2;
   const h = w * 1.35;
   const inset = f.svg.append("g").attr("transform", `translate(${width - w - 10},${f.height - h - 10})`);
   inset.append("rect").attr("width", w).attr("height", h).attr("rx", 6).attr("fill", "#fff").attr("stroke", "#b9cfdd");
@@ -195,10 +197,9 @@ function drawHistory(data, all) {
 
 function drawReservoirs(data) {
   const rows = data.reservoirs.slice(0, 12).sort((a, b) => a.level - b.level);
-  const step = byId("reservoirs").clientWidth > 420 ? 40 : 27;
-  const f = frame("reservoirs", rows.length * step + 34, { top: 4, right: 44, bottom: 26, left: 128 }, "Storage of the twelve largest reservoirs, lowest first");
+  const f = frame("reservoirs", rows.length * 27 + 34, { top: 4, right: 44, bottom: 26, left: 128 }, "Storage of the twelve largest reservoirs, lowest first");
   const x = d3.scaleLinear([0, Math.max(1, d3.max(rows, (d) => Math.max(d.level, d.level_year_ago ?? 0)))], [f.left, f.right]);
-  const y = d3.scaleBand(rows.map((d) => d.name), [f.top, f.bottom]).padding(0.38);
+  const y = d3.scaleBand(rows.map((d) => d.name), [f.top, f.bottom]).padding(0.32);
   f.svg.append("g").attr("transform", `translate(0,${f.bottom})`).call(d3.axisBottom(x).ticks(4).tickSizeOuter(0).tickFormat(pct0));
   const row = f.svg.append("g").selectAll("g").data(rows).join("g").attr("transform", (d) => `translate(0,${y(d.name)})`);
   const h = y.bandwidth();
@@ -330,6 +331,7 @@ async function main() {
   fill(data, history);
   draw(data, history, map);
   connect(data, history);
+  watchMap(data, map.reservoirs);
   let width = innerWidth;
   addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(data, history, map); } });
 }
