@@ -34,7 +34,7 @@ jobs:
         if: env.skip != 'true'
         with:
           ref: ${{ env.HEAD_SHA }}
-      - uses: databricks/setup-cli@v1.32.0
+      - uses: databricks/setup-cli@v1.33.0
         if: env.skip != 'true'
       - name: Validate
         if: env.skip != 'true'

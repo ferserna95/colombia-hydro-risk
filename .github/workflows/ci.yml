@@ -74,7 +74,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         if: env.DATABRICKS_TOKEN != ''
-      - uses: databricks/setup-cli@v1.32.0
+      - uses: databricks/setup-cli@v1.33.0
         if: env.DATABRICKS_TOKEN != ''
       - name: Validate bundle
         if: env.DATABRICKS_TOKEN != ''
